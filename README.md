@@ -51,6 +51,7 @@ hooks.
 | `qa` owns its browser | Playwright runs inline in the qa agent (headless, isolated); the plugin is disabled in the main session. | Browser output was the largest context bloat |
 | Skills | `/ship`, `/pr`, `/preflight`, `/verify`, `/handoff`, `/qa`, `/ops`, `/program`, `/tutorial` (manual + cheat sheet; offline copy in `docs/manual.html`) | Your most repeated prompts. `/verify` is also what Claude Code (2.1.286+) runs on its own right before any commit, so gates run even outside `/ship`. |
 | `global/CLAUDE.md` | ~1k tokens of rules. The gh-stack reference moved into `/ship`. | Every subagent pays for every line |
+| `/leave` + `bin/leave.py` | "I have to go, keep working on this": writes the handoff as a numbered plan, then starts a fresh `claude --bg` session on the branch that loads it through the SessionStart hook and runs under the same guards. It never merges, deploys or touches prod, stops at the first ambiguity, chains at most 3 hops, and refuses when usage is near the limit. The next session on the branch is told about it (id, state, logs/attach/stop). | Unattended work has to be safe by construction: the guard, the verify gate and the hop cap are what make leaving possible. |
 | `policy.json` | Per-repo facts: direct-push repos, a team no-force rule, prod DB markers, prod API hosts | Edit without touching code |
 
 ## Day to day
@@ -64,6 +65,7 @@ hooks.
 | "does the page look right?" | `/qa` in a Sonnet agent; you get a table and screenshot paths |
 | "plan phase 2" / "do wave 3" | `/program`: plan file, ≤4 worktree implementers, one reviewer per stack, fresh session per wave |
 | Claude wants to write to prod | Blocked. Claude shows the exact command; you reply `prod ok` (or run `! <cmd>`) |
+| "I have to go, keep going on this" | `/leave`: handoff written as a plan → background session on the branch → `claude logs/attach/stop <id>` to watch it |
 | PR merged / ctx ≥ ~350k | Claude offers `/handoff` → you `/clear` → the next session starts with the handoff |
 
 ## Install, test, uninstall
@@ -139,6 +141,7 @@ what was checked and left alone:
   … errors never trigger a switch"), so the launcher stays. `onFailure: "block"` (2.1.295) would
   make the guard fail closed; it's a day-old flag with no docs page yet, revisit. `PreModelSwitch`
   could block `/model fable` in the SAVER tier, but the tier is advice, not policy.
+- `claude --bg` (background sessions with `attach`, `logs`, `stop`) is what `/leave` builds on.
 - Worth running occasionally: `/doctor prompt-audit` (2.1.283) over CLAUDE.md, skills and
   agents, and `/skill-doctor`.
 

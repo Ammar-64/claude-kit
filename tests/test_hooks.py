@@ -5,6 +5,7 @@ Every case runs the real hook entry point as Claude Code would (JSON on stdin), 
 throwaway git repos, with policy/state/handoff dirs redirected to a temp folder.
 """
 import json
+import time
 import os
 import subprocess
 import sys
@@ -405,6 +406,35 @@ for payload, why in (({"source": "clear"}, "after /clear"), ({"source": "resume"
 r = run("session_start.py", {"cwd": str(onmain), "hook_event_name": "SessionStart"})
 results.append(("Other open handoffs" in r.stdout and "feat_x" in r.stdout and "sessionTitle" not in r.stdout,
                 "start  lists sibling handoffs, no title without a handoff", "", r.stdout[:300]))
+
+# --- /leave: launcher and pickup notice
+def leave(cwd, *args):
+    return subprocess.run([sys.executable, str(KIT / "bin" / "leave.py"), *args], cwd=cwd, env=ENV, capture_output=True, text=True)
+r = leave(feat, "status")
+results.append(("branch: feat/x" in r.stdout and "session: none" in r.stdout and "model:" in r.stdout, "leave  status on a feature branch", r.stdout[:200], r.stderr[:200]))
+r = leave(onmain, "start", "--objective", "finish it", "--dry-run")
+results.append((r.returncode == 1 and "feature branch" in r.stdout, "leave  refuses to start on the trunk", r.stdout[:200], ""))
+r = leave(feat, "start", "--objective", "finish the eval runner", "--dry-run", "--model", "opus[1m]")
+cmd = json.loads(r.stdout.split("DRY RUN: ", 1)[1]) if "DRY RUN: " in r.stdout else []
+results.append((cmd[:4] == ["claude", "--bg", "--model", "opus[1m]"] and "--name" in cmd and "LEAVE DONE" in cmd[-1]
+                and "finish the eval runner" in cmd[-1] and "Never merge" in cmd[-1] and "hop 1 of 3" in cmd[-1],
+                "leave  dry run builds the background command and brief", r.stdout[:200], r.stderr[:300]))
+r = leave(feat, "continue", "--dry-run")
+results.append((r.returncode == 1 and "no /leave session" in r.stdout, "leave  continue needs a recorded session", r.stdout[:200], ""))
+sp = Path(ENV["CLAUDE_KIT_STATE"]) / "leave" / Path(hp).relative_to(ENV["CLAUDE_KIT_HANDOFFS"]).with_suffix(".json")
+sp.parent.mkdir(parents=True, exist_ok=True)
+sp.write_text(json.dumps({"id": "abc12345", "name": "x:feat/x unattended", "hop": 1, "started": time.time() + 60, "objective": "finish the eval runner"}))
+r = leave(feat, "continue", "--dry-run")
+results.append((r.returncode == 1 and "wasn't updated" in r.stdout, "leave  continue needs progress in the handoff", r.stdout[:200], ""))
+sp.write_text(json.dumps({"id": "abc12345", "name": "x:feat/x unattended", "hop": 1, "started": time.time() - 600, "objective": "finish the eval runner"}))
+r = leave(feat, "continue", "--dry-run")
+results.append(("hop 2 of 3" in r.stdout, "leave  continue launches the next hop", r.stdout[:200], r.stderr[:200]))
+sp.write_text(json.dumps({"id": "abc12345", "name": "x:feat/x unattended", "hop": 3, "started": time.time() - 600, "objective": "o"}))
+r = leave(feat, "continue", "--dry-run")
+results.append((r.returncode == 1 and "hop cap" in r.stdout, "leave  hop cap", r.stdout[:200], ""))
+r = run("session_start.py", {"cwd": str(feat), "hook_event_name": "SessionStart", "source": "startup"})
+results.append(("claude attach abc12345" in r.stdout and "started by /leave" in r.stdout, "start  mentions the unattended session", r.stdout[:200], r.stderr[:200]))
+sp.unlink()
 
 # --- gate detection for /verify
 g = TMP / "gates"; (g / "apps" / "web").mkdir(parents=True)

@@ -177,3 +177,8 @@ def memory_dir(cwd):
     main = out.splitlines()[0].removeprefix("worktree ").strip() if out.startswith("worktree ") else ""
     base = main or repo_root(cwd) or str(cwd)
     return Path.home() / ".claude" / "projects" / re.sub(r"[^A-Za-z0-9]", "-", base) / "memory"
+
+
+def leave_state_path(cwd):
+    """~/.claude/kit-state/leave/<owner__repo>/<branch>.json — the unattended session /leave started here."""
+    return STATE_DIR / "leave" / handoff_path(cwd).relative_to(HANDOFF_ROOT).with_suffix(".json")

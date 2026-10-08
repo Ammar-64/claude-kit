@@ -26,6 +26,7 @@ argument-hint: "[optional question, e.g. how does prod ok work]"
 | "does it look right?" · `/qa <page + what to check>` | browser check, screenshots in `/tmp/qa-shots` |
 | "plan phase 2" · `/program` | plan file, waves, one review per stack |
 | `/handoff`, then `/clear` | save state, start fresh; the next session loads it |
+| "I have to go, keep working" · `/leave` | handoff as a plan, then a background session keeps going; `claude logs/attach/stop <id>` |
 
 Only you: reply `prod ok` after reading a prod command · `/clear` after `/handoff` · `/model …`
 when the notice says so · `! <command>` to run something yourself.

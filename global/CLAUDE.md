@@ -34,7 +34,8 @@ a kit hook; the command is blocked, so don't try variants.
   summarize to the operator.
 - Stacks: always `gh stack link --base <trunk> …` (details in /ship → stacks.md).
 - Routine loops: /ship (commit → review → PR), /pr (review comments + CI), /preflight (go/no-go),
-  /verify (the repo's gates with counts; runs before every commit).
+  /verify (the repo's gates with counts; runs before every commit), /leave (hand the work to an
+  unattended background session when the operator has to go).
   /tutorial shows the kit manual and cheat sheet.
 
 ## Prod safety
