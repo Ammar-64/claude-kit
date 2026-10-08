@@ -1,0 +1,635 @@
+<meta charset="utf-8">
+<title>claude-kit Field Manual</title>
+<meta name="description" content="How to install, use and get the best out of the claude-kit setup.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<style>
+:root {
+  --ground: #F3F5F8;
+  --surface: #FFFFFF;
+  --rule: #D8DEE7;
+  --ink: #16202C;
+  --muted: #5A6677;
+  --accent: #1D5BB3;
+  --accent-soft: #E3ECF8;
+  --term-bg: #121922;
+  --term-fg: #D5DDE7;
+  --term-dim: #7B8898;
+  --ok: #1E8558;
+  --warn: #B0741A;
+  --bad: #C0413A;
+  --ok-soft: #E2F2EA;
+  --warn-soft: #F7EEDD;
+  --bad-soft: #F7E3E1;
+  --t-ok: #4CC38A;
+  --t-warn: #E0A63E;
+  --t-bad: #EE6A62;
+  --display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --body: "IBM Plex Sans", -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ground: #0F141A;
+    --surface: #161D26;
+    --rule: #28323F;
+    --ink: #E2E8EF;
+    --muted: #97A3B4;
+    --accent: #79A8EC;
+    --accent-soft: #1B2A40;
+    --term-bg: #0A0E13;
+    --term-fg: #D5DDE7;
+    --term-dim: #6E7B8C;
+    --ok: #5CC894;
+    --warn: #E3AC4C;
+    --bad: #F07B73;
+    --ok-soft: #173126;
+    --warn-soft: #33281A;
+    --bad-soft: #3A1F1E;
+  }
+}
+:root[data-theme="dark"] {
+  --ground: #0F141A;
+  --surface: #161D26;
+  --rule: #28323F;
+  --ink: #E2E8EF;
+  --muted: #97A3B4;
+  --accent: #79A8EC;
+  --accent-soft: #1B2A40;
+  --term-bg: #0A0E13;
+  --term-fg: #D5DDE7;
+  --term-dim: #6E7B8C;
+  --ok: #5CC894;
+  --warn: #E3AC4C;
+  --bad: #F07B73;
+  --ok-soft: #173126;
+  --warn-soft: #33281A;
+  --bad-soft: #3A1F1E;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 16.5px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--accent); text-underline-offset: 3px; }
+a:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+code, kbd, .mono { font-family: var(--mono); font-size: 0.88em; }
+:not(pre) > code {
+  background: var(--accent-soft);
+  color: var(--ink);
+  padding: 0.08em 0.38em;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.shell {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 56px;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 48px 28px 96px;
+}
+nav.toc {
+  position: sticky;
+  top: 28px;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.86rem;
+}
+.toc .label { margin-bottom: 8px; }
+.toc a {
+  color: var(--muted);
+  text-decoration: none;
+  padding: 4px 0 4px 12px;
+  border-left: 2px solid var(--rule);
+}
+.toc a:hover { color: var(--ink); border-left-color: var(--accent); }
+
+main { min-width: 0; display: flex; flex-direction: column; gap: 72px; }
+section { display: flex; flex-direction: column; gap: 18px; scroll-margin-top: 24px; }
+.prose { max-width: 66ch; }
+
+.label {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--muted);
+}
+h1, h2 {
+  font-family: var(--display);
+  font-stretch: 118%;
+  color: var(--ink);
+  text-wrap: balance;
+  margin: 0;
+  line-height: 1.08;
+}
+h1 { font-size: clamp(2.3rem, 4.6vw, 3.4rem); font-weight: 800; letter-spacing: -0.015em; }
+h2 { font-size: 1.7rem; font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: 1.02rem; font-weight: 600; margin: 0; }
+p { margin: 0; }
+.lede { font-size: 1.12rem; color: var(--muted); max-width: 60ch; }
+
+/* status line hero */
+.hero { gap: 24px; }
+.term {
+  background: var(--term-bg);
+  color: var(--term-fg);
+  font-family: var(--mono);
+  font-size: 0.9rem;
+  border-radius: 8px;
+  padding: 16px 20px;
+  overflow-x: auto;
+  white-space: pre;
+  line-height: 1.55;
+  margin: 0;
+}
+.term .d { color: var(--term-dim); }
+.term .ok { color: var(--t-ok); }
+.term .warn { color: var(--t-warn); }
+.term .bad { color: var(--t-bad); }
+.term .pr { color: var(--t-ok); }
+.statusline { font-size: 0.86rem; padding: 16px 20px; }
+.anno {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0;
+  border-top: 1px solid var(--rule);
+}
+.anno div {
+  padding: 14px 16px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+.anno div + div { padding-left: 16px; border-left: 1px solid var(--rule); }
+.anno b { font-family: var(--mono); font-weight: 500; font-size: 0.8rem; color: var(--ink); }
+
+/* steps */
+ol.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 18px; counter-reset: step; }
+ol.steps li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 14px; counter-increment: step; }
+ol.steps li::before {
+  content: counter(step);
+  font-family: var(--display);
+  font-stretch: 118%;
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--accent);
+  border: 1.5px solid var(--accent);
+  border-radius: 50%;
+  width: 30px; height: 30px;
+  display: grid; place-items: center;
+  margin-top: 1px;
+}
+ol.steps .body { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.term.cmd { font-size: 0.86rem; padding: 10px 14px; }
+.term.cmd::before { content: "$ "; color: var(--term-dim); }
+
+/* who does what */
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  padding: 20px 22px;
+  display: flex; flex-direction: column; gap: 12px;
+}
+.panel ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+.panel.you { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+
+/* tables */
+.table-wrap { overflow-x: auto; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+th, td { text-align: left; vertical-align: top; padding: 11px 16px; border-bottom: 1px solid var(--rule); }
+tr:last-child td { border-bottom: 0; }
+th { font-family: var(--mono); font-weight: 500; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); background: var(--ground); }
+td.say { font-style: italic; white-space: nowrap; }
+td.say::before { content: "“"; color: var(--muted); }
+td.say::after { content: "”"; color: var(--muted); }
+td .skill { font-family: var(--mono); font-size: 0.84rem; color: var(--accent); white-space: nowrap; }
+
+/* callouts */
+.note {
+  border-left: 3px solid var(--accent);
+  background: var(--accent-soft);
+  padding: 12px 16px;
+  border-radius: 0 6px 6px 0;
+  font-size: 0.93rem;
+  max-width: 72ch;
+}
+.note.warn { border-left-color: var(--warn); background: var(--warn-soft); }
+
+/* guard groups */
+.rules { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.rule { background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 18px 18px 16px; display: flex; flex-direction: column; gap: 10px; font-size: 0.9rem; }
+.rule ul { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 5px; }
+.pill {
+  align-self: flex-start;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+.pill.ok { color: var(--ok); background: var(--ok-soft); }
+.pill.warn { color: var(--warn); background: var(--warn-soft); }
+.pill.bad { color: var(--bad); background: var(--bad-soft); }
+
+/* flow */
+.flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); overflow: hidden; }
+.flow div { padding: 16px 18px; display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem; color: var(--muted); }
+.flow div + div { border-left: 1px solid var(--rule); }
+.flow b { color: var(--ink); font-weight: 600; }
+
+/* tiers */
+.tiers { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.tier { background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; }
+.tier dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 0.9rem; }
+.tier dt { color: var(--muted); }
+.tier dd { margin: 0; font-family: var(--mono); font-size: 0.84rem; }
+.meter { display: flex; flex-direction: column; gap: 10px; background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 18px 20px; }
+.bar { position: relative; height: 14px; border-radius: 7px; background: var(--ground); border: 1px solid var(--rule); }
+.bar .fill { position: absolute; inset: 0 auto 0 0; border-radius: 7px; }
+.bar .tick { position: absolute; top: -5px; bottom: -5px; width: 2px; background: var(--ink); }
+.meter-row { display: grid; grid-template-columns: 150px minmax(0, 1fr) 70px; gap: 14px; align-items: center; font-size: 0.88rem; font-variant-numeric: tabular-nums; }
+.meter-row .res { font-family: var(--mono); font-size: 0.8rem; }
+
+/* practices */
+.practices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 40px; }
+.practice-group { display: flex; flex-direction: column; gap: 10px; }
+.practice-group ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; }
+.practice-group li { display: flex; flex-direction: column; gap: 2px; font-size: 0.93rem; color: var(--muted); }
+.practice-group li b { color: var(--ink); font-weight: 600; }
+
+/* checklist */
+.checklist { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; }
+.checklist li + li { border-top: 1px solid var(--rule); }
+.checklist label { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 12px; padding: 12px 18px; cursor: pointer; align-items: start; }
+.checklist input { width: 18px; height: 18px; margin: 3px 0 0; accent-color: var(--accent); cursor: pointer; }
+.checklist input:checked + span { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--rule); }
+.progress { font-family: var(--mono); font-size: 0.82rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+@media (max-width: 860px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 32px; padding-top: 32px; }
+  nav.toc { position: static; flex-direction: row; flex-wrap: wrap; gap: 6px 14px; }
+  .toc .label { width: 100%; margin: 0; }
+  .toc a { border-left: 0; padding: 0; }
+  .anno { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .anno div + div { border-left: 0; padding-left: 0; }
+  .anno div { padding-right: 12px; }
+  .split, .tiers, .practices { grid-template-columns: minmax(0, 1fr); }
+  .rules, .flow { grid-template-columns: minmax(0, 1fr); }
+  .flow div + div { border-left: 0; border-top: 1px solid var(--rule); }
+  .meter-row { grid-template-columns: 110px minmax(0, 1fr) 60px; }
+}
+</style>
+
+<div class="shell">
+  <nav class="toc" aria-label="Contents">
+    <span class="label">Contents</span>
+    <a href="#setup">Set it up</a>
+    <a href="#who">Who does what</a>
+    <a href="#day">A normal day</a>
+    <a href="#guard">When the guard stops you</a>
+    <a href="#sessions">Sessions &amp; handoffs</a>
+    <a href="#tiers">Fable, Opus &amp; tiers</a>
+    <a href="#practices">Best practices</a>
+    <a href="#new">New projects</a>
+    <a href="#trouble">Troubleshooting</a>
+    <a href="#week">First-week checklist</a>
+    <a href="#where">Where things live</a>
+  </nav>
+
+  <main>
+    <section class="hero">
+      <span class="label">~/dev/claude-kit · Claude Code on this Mac</span>
+      <h1>claude-kit field manual</h1>
+      <p class="lede">What the kit does on its own, the few things only you do, and the habits that get the best work out of it. Keep this open for your first week; type <code>/tutorial</code> in any session to get back here.</p>
+      <pre class="term statusline" aria-label="Example status line">Fable 5.1 <span class="d">│</span> example-app ⎇ feat/checkout-v2 <span class="d">│</span> <span class="pr">PR #253 approved</span> <span class="d">│</span> <span class="warn">ctx 212k</span> <span class="d">│</span> <span class="ok">5h 41%</span> <span class="warn">7d 63%</span></pre>
+      <div class="anno">
+        <div><b>Fable 5.1</b>The model. Fable while the week is on pace, Opus when you're ahead of it.</div>
+        <div><b>repo ⎇ branch</b>Handoffs are filed under this pair.</div>
+        <div><b>PR #253</b>This branch's open PR and its review state.</div>
+        <div><b>ctx 212k</b>What every new message re-reads. Green under 200k, amber under 400k, red past it.</div>
+        <div><b>5h · 7d</b>Your usage windows. Amber from 60%, red from 85%.</div>
+      </div>
+    </section>
+
+    <section id="setup">
+      <span class="label">Once</span>
+      <h2>Set it up</h2>
+      <ol class="steps">
+        <li><div class="body">
+          <h3>Preview what will change</h3>
+          <pre class="term cmd">python3 ~/dev/claude-kit/install.py</pre>
+          <p>A dry run: it lists every link and settings key it would touch, and writes nothing.</p>
+        </div></li>
+        <li><div class="body">
+          <h3>Install</h3>
+          <pre class="term cmd">python3 ~/dev/claude-kit/install.py --apply --shell</pre>
+          <p>Backs up <code>CLAUDE.md</code>, <code>settings.json</code> and <code>.zshrc</code> first, then links the kit into <code>~/.claude</code> and adds the <code>claude</code> launcher to your shell.</p>
+        </div></li>
+        <li><div class="body">
+          <h3>Open a new terminal tab and start a session</h3>
+          <pre class="term cmd">cd ~/dev/your-repo &amp;&amp; claude</pre>
+          <p>The status line appears after the first reply. Your old terminal tabs keep the old <code>claude</code> until you open new ones.</p>
+        </div></li>
+        <li><div class="body">
+          <h3>Check which model it chose</h3>
+          <pre class="term cmd">python3 ~/dev/claude-kit/bin/pick_model.py --explain</pre>
+          <p>Prints the tier, the model, and the usage figures behind the choice.</p>
+        </div></li>
+      </ol>
+      <p class="note">Changed your mind? <code>python3 ~/dev/claude-kit/install.py --uninstall</code> removes every link and hook and restores your files exactly.</p>
+    </section>
+
+    <section id="who">
+      <span class="label">Every session</span>
+      <h2>Who does what</h2>
+      <div class="split">
+        <div class="panel">
+          <h3>Runs on its own</h3>
+          <ul>
+            <li>Guards on risky commands, with the reason shown to Claude</li>
+            <li>Loading the last handoff for this branch</li>
+            <li>The status line: context and usage</li>
+            <li>Picking Fable or Opus when you run <code>claude</code></li>
+            <li>The verify check before Claude calls code done</li>
+            <li>Handing browser checks, logs, CI and review comments to agents</li>
+            <li>Running the skills when your usual phrases come up</li>
+          </ul>
+        </div>
+        <div class="panel you">
+          <h3>Only you</h3>
+          <ul>
+            <li>Reply <code>prod ok</code> after reading a prod command</li>
+            <li>Type <code>/clear</code> after a <code>/handoff</code></li>
+            <li>Type <code>/model …</code> when the notice says a switch is due</li>
+            <li>Run anything interactive yourself with <code>! &lt;command&gt;</code></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="day">
+      <span class="label">Your loop</span>
+      <h2>A normal day</h2>
+      <p class="prose">Talk the way you already do. These phrases start the matching skill on their own; typing the slash command does the same and lets you name PR numbers, as in <code>/pr 3180 3181</code>.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>You say</th><th>What runs</th><th>What you get back</th></tr></thead>
+          <tbody>
+            <tr><td class="say">commit, push and pr</td><td><span class="skill">/ship</span></td><td>PR link, gates with real counts, the review verdict, deploy notes. Non-trivial changes are reviewed before the push.</td></tr>
+            <tr><td class="say">stack this as well</td><td><span class="skill">/ship stack</span></td><td>The PR linked into the stack with <code>--base</code> set</td></tr>
+            <tr><td class="say">check the review comments on the pr</td><td><span class="skill">/pr</span></td><td>Each comment: fixed in a commit, disagreed with (and why), or needs you</td></tr>
+            <tr><td class="say">ci failed</td><td><span class="skill">/pr</span> → ci-doctor</td><td>The failing check, its log lines verbatim, <code>file:line</code>, the fix</td></tr>
+            <tr><td class="say">are we good? should I merge?</td><td><span class="skill">/preflight</span></td><td>GO or NO-GO: CI on the exact commit, migrations, env vars, freezes, rollback</td></tr>
+            <tr><td class="say">check the logs</td><td><span class="skill">/ops</span></td><td>Status per environment, timeline, top errors, likely cause</td></tr>
+            <tr><td class="say">does the pricing page look right?</td><td><span class="skill">/qa</span></td><td>A pass/fail table, screenshots saved in <code>/tmp/qa-shots</code></td></tr>
+            <tr><td class="say">plan phase 2</td><td><span class="skill">/program</span></td><td>A plan file, up to 4 parallel implementers, one review per stack</td></tr>
+            <tr><td class="say">how do I … with the kit?</td><td><span class="skill">/tutorial</span></td><td>This manual's link and a cheat sheet, or a short answer with the exact command</td></tr>
+            <tr><td class="say">here's the client's message …</td><td>—</td><td>A plain-language reply draft first, then the technical work</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note"><code>/qa</code> and <code>/ops</code> run in a fresh agent that can't see your conversation. Give them the page or environment and what to look for: <code>/qa staging catalog page, pill labels at mobile width</code>.</p>
+    </section>
+
+    <section id="guard">
+      <span class="label">Blocked commands</span>
+      <h2>When the guard stops something</h2>
+      <p class="prose">Claude sees the reason and adapts. For a prod write it shows you the command and asks. You'll see something like this in the transcript:</p>
+      <pre class="term">[kit-guard:prod-db-write] Write to a production database (ep-cool-sky-…neon.tech).
+Reads are fine; writes (DDL/DML, migrations, db push, seeds) need the operator's OK.
+<span class="d">Ask the operator with the exact command and what it changes; if they reply `prod ok`, retry it.</span></pre>
+      <p class="prose">Read the command, then reply <code>prod ok</code>. That approves prod commands until your next message, so say it only for what you've just read. Or run it yourself with <code>! &lt;command&gt;</code>.</p>
+      <div class="rules">
+        <div class="rule">
+          <span class="pill warn">Needs prod ok</span>
+          <ul>
+            <li>Writes, migrations, <code>db push</code> and seeds on a prod database</li>
+            <li>AWS changes outside staging</li>
+            <li><code>railway up</code>, <code>run</code>, <code>variables --set</code></li>
+            <li>Vercel deploys and env changes</li>
+            <li>Non-GET calls to the prod API hosts in policy.json</li>
+            <li>Live Stripe keys</li>
+          </ul>
+        </div>
+        <div class="rule">
+          <span class="pill bad">Claude can't, you can</span>
+          <ul>
+            <li>AI attribution in commits or PRs</li>
+            <li>Pushing straight to develop or main</li>
+            <li>Plain <code>--force</code>; any force push in repos marked <code>no_force_push</code></li>
+            <li><code>checkout --</code> or <code>reset --hard</code> over uncommitted work</li>
+            <li>Bare <code>git stash</code> or <code>stash pop</code></li>
+            <li><code>dev-stop.sh</code> without <code>--keep-data</code></li>
+            <li>In worktree dev-stack repos: raw compose, <code>-u root</code>, host <code>pnpm install</code></li>
+          </ul>
+        </div>
+        <div class="rule">
+          <span class="pill ok">Read-only agents</span>
+          <ul>
+            <li><b>qa</b>, <b>ops</b>, <b>ci-doctor</b>, <b>pr-feedback</b> and <b>reviewer</b> can't commit, push or write into the repo</li>
+            <li>Only <b>implementer</b> writes code, on its own branch</li>
+            <li>No agent can start another agent</li>
+          </ul>
+        </div>
+      </div>
+      <p class="note warn">A block that shouldn't have happened? Tell Claude “that was a false positive, adjust the kit policy”, or edit <code>~/dev/claude-kit/policy.json</code>. Every block is logged in <code>~/.claude/kit-state/guard.log</code>.</p>
+    </section>
+
+    <section id="sessions">
+      <span class="label">Rhythm</span>
+      <h2>Sessions and handoffs</h2>
+      <p class="prose">One session per unit of work: a PR, a stack, or one wave of a program. Long sessions are what used most of your usage, and every compaction drops detail.</p>
+      <div class="flow">
+        <div><b>Trigger</b>The PR merges, a wave ends, <code>ctx</code> turns amber, or you switch to unrelated work.</div>
+        <div><b>/handoff</b>Claude writes where things stand to <code>~/.claude/handoffs/…/&lt;branch&gt;.md</code>.</div>
+        <div><b>/clear</b>You start a clean session in the same terminal.</div>
+        <div><b>Picks up</b>The handoff loads automatically, with any other open handoffs in the repo listed.</div>
+      </div>
+      <p class="prose">A handoff holds what shipped, what's in flight, decisions, gotchas, the next action and what needs you. It's replaced each time, never appended. Lessons worth keeping also go into project memory, which every agent now reads.</p>
+      <p class="note">You'll also get a one-line nudge when a session gets expensive, in cost terms: “ctx 420k (~7× a fresh session per message)”. It first appears at 300k, repeats every +100k, and gets firmer from 500k. When usage is ahead of pace it starts at 200k. Claude only offers <code>/handoff</code> once the current step is done.</p>
+    </section>
+
+    <section id="tiers">
+      <span class="label">Models</span>
+      <h2>Fable, Opus and the tiers</h2>
+      <div class="tiers">
+        <div class="tier">
+          <span class="pill ok">MAX · default</span>
+          <dl>
+            <dt>Main session</dt><dd>fable[1m]</dd>
+            <dt>implementer, reviewer</dt><dd>opus · high effort</dd>
+            <dt>qa, ops, ci-doctor, pr-feedback</dt><dd>sonnet</dd>
+          </dl>
+        </div>
+        <div class="tier">
+          <span class="pill warn">SAVER · ahead of pace</span>
+          <dl>
+            <dt>Main session</dt><dd>opus[1m]</dd>
+            <dt>implementer, reviewer</dt><dd>sonnet (opus for money/data work)</dd>
+            <dt>qa, ops, ci-doctor, pr-feedback</dt><dd>sonnet</dd>
+          </dl>
+        </div>
+      </div>
+      <p class="prose">SAVER starts when the 5-hour window reaches 85%, the week reaches 90%, or weekly usage runs more than 15 points ahead of the week elapsed. It switches back with 5 points of margin, so it doesn't flicker.</p>
+      <div class="meter" role="img" aria-label="Wednesday noon, 50 percent of the week elapsed: 58 percent weekly usage stays on Fable, 66 percent moves to Opus">
+        <span class="label">Wednesday noon · 50% of the week elapsed · line marks the 65% limit</span>
+        <div class="meter-row"><span>7d at 58%</span><div class="bar"><div class="fill" style="width:58%;background:var(--ok)"></div><div class="tick" style="left:65%"></div></div><span class="res" style="color:var(--ok)">Fable</span></div>
+        <div class="meter-row"><span>7d at 66%</span><div class="bar"><div class="fill" style="width:66%;background:var(--warn)"></div><div class="tick" style="left:65%"></div></div><span class="res" style="color:var(--warn)">Opus</span></div>
+      </div>
+      <p class="prose">The <code>claude</code> launcher picks the tier when a session starts. Mid-session you get a one-line notice to type <code>/model opus[1m]</code> (or <code>/model fable[1m]</code> when headroom is back), and Claude moves its agents to the new tier straight away. Typing <code>claude --model opus</code> always overrides the launcher.</p>
+    </section>
+
+    <section id="practices">
+      <span class="label">Habits</span>
+      <h2>Best practices</h2>
+      <div class="practices">
+        <div class="practice-group">
+          <h3>Asking</h3>
+          <ul>
+            <li><b>Name the place and the outcome.</b>“Fix the pill labels on the shop's catalog page” beats “fix this”.</li>
+            <li><b>Screenshots show, /qa checks.</b>Send screenshots to point at a problem; ask for <code>/qa</code> to confirm a fix.</li>
+            <li><b>Paste client messages as they are.</b>Claude drafts the reply first, in plain language.</li>
+            <li><b>Keep unrelated work apart.</b>Different feature, different worktree and session. Handoffs are per branch, so they never collide.</li>
+          </ul>
+        </div>
+        <div class="practice-group">
+          <h3>Shipping</h3>
+          <ul>
+            <li><b>Ask “are we good?” before every merge, promotion or migration.</b>It runs a checklist on the exact commit, not an opinion.</li>
+            <li><b>Stack small PRs, review the stack once.</b>One reviewer pass per stack costs a fraction of one per PR.</li>
+            <li><b>Take “unverified” seriously.</b>When the verify check makes Claude admit it didn't run anything, decide before you merge.</li>
+          </ul>
+        </div>
+        <div class="practice-group">
+          <h3>Prod</h3>
+          <ul>
+            <li><b>Read before <code>prod ok</code>.</b>It covers every prod command until your next message.</li>
+            <li><b>Migrations before code.</b>The column has to exist in prod before code that reads it deploys.</li>
+            <li><b>Never paste secrets into chat.</b>Name the env var and let Claude read it from where it lives.</li>
+          </ul>
+        </div>
+        <div class="practice-group">
+          <h3>Big work and upkeep</h3>
+          <ul>
+            <li><b>Anything longer than a day goes through <code>/program</code>.</b>Plan file, waves, and merges and paid evals that wait for your go.</li>
+            <li><b>End every wave with <code>/handoff</code>.</b>Never carry one wave's context into the next.</li>
+            <li><b>Keep each repo's CLAUDE.md to commands, layout and dangers.</b>Lessons go to memory on their own.</li>
+            <li><b>Once a month, replay the guard.</b><code>python3 ~/dev/claude-kit/tests/replay_history.py</code>, then skim <code>guard.log</code>.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="new">
+      <span class="label">New repos</span>
+      <h2>Starting a new project</h2>
+      <p class="prose">Everything applies from the first session in any folder on this Mac. Tell it three things once:</p>
+      <ol class="steps">
+        <li><div class="body"><h3>Where prod lives</h3><p>“Add this project's prod DB host to the kit policy.” Hosts without <em>prod</em> in the name, like a Neon or Railway URL, aren't protected until you do.</p></div></li>
+        <li><div class="body"><h3>Whether pushing to main is fine</h3><p>For a small solo site: “this repo can push main directly, add it to the kit policy”. Otherwise it expects a branch and a PR.</p></div></li>
+        <li><div class="body"><h3>How to build and test it</h3><p>A short CLAUDE.md with install, build, test and lint commands and a danger list. <code>/ship</code>, <code>/preflight</code> and the verify check all use it.</p></div></li>
+      </ol>
+      <p class="note">It doesn't reach claude.ai/code in the browser or other machines; those don't read this Mac's <code>~/.claude</code>.</p>
+    </section>
+
+    <section id="trouble">
+      <span class="label">Fixes</span>
+      <h2>Troubleshooting</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>You notice</th><th>Usually because</th><th>Do this</th></tr></thead>
+          <tbody>
+            <tr><td>No status line</td><td>An old session, or the install didn't finish</td><td>Open a new session; re-run <code>install.py --apply</code></td></tr>
+            <tr><td>Started on the wrong model</td><td>An old tab, or old usage figures</td><td><code>type claude</code> should say “shell function”; run <code>pick_model.py --explain</code></td></tr>
+            <tr><td>A safe command was blocked</td><td>A rule too broad for this repo</td><td>Check <code>guard.log</code>, have Claude adjust <code>policy.json</code>, use <code>! &lt;command&gt;</code> meanwhile</td></tr>
+            <tr><td><code>/qa</code> can't open a browser</td><td>Its built-in Playwright needs <code>npx</code> and network</td><td>Re-enable the Playwright plugin in <code>/plugins</code></td></tr>
+            <tr><td>New session didn't pick up the handoff</td><td>A different branch, or the handoff is over 21 days old</td><td><code>ls ~/.claude/handoffs/</code>; handoffs are per repo and branch</td></tr>
+            <tr><td>A hook seems to misbehave</td><td>A bug in the kit</td><td>Hooks never block on their own errors; read <code>~/.claude/kit-state/errors.log</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="week">
+      <span class="label">Try each once</span>
+      <h2>First-week checklist</h2>
+      <p class="progress" id="progress">0 of 11 done</p>
+      <ul class="checklist" id="checklist">
+        <li><label><input type="checkbox" data-id="install"><span>Install with <code>--apply --shell</code> and open a new terminal tab</span></label></li>
+        <li><label><input type="checkbox" data-id="statusline"><span>See <code>ctx</code> and <code>5h · 7d</code> on the status line</span></label></li>
+        <li><label><input type="checkbox" data-id="explain"><span>Run <code>pick_model.py --explain</code></span></label></li>
+        <li><label><input type="checkbox" data-id="ship"><span>Ship one small change with “commit, push and pr”</span></label></li>
+        <li><label><input type="checkbox" data-id="pr"><span>Say “check the review comments on the pr” on an open PR</span></label></li>
+        <li><label><input type="checkbox" data-id="preflight"><span>Ask “are we good?” before a merge</span></label></li>
+        <li><label><input type="checkbox" data-id="handoff"><span>End a session with <code>/handoff</code>, <code>/clear</code>, and check the next one picks up</span></label></li>
+        <li><label><input type="checkbox" data-id="qa"><span>Use <code>/qa</code> on a page you'd normally screenshot</span></label></li>
+        <li><label><input type="checkbox" data-id="prodok"><span>Approve one prod command with <code>prod ok</code> after reading it</span></label></li>
+        <li><label><input type="checkbox" data-id="nudge"><span>Act on a context nudge: <code>/handoff</code>, <code>/clear</code>, carry on</span></label></li>
+        <li><label><input type="checkbox" data-id="replay"><span>After a week, run <code>replay_history.py</code> and skim <code>guard.log</code></span></label></li>
+      </ul>
+    </section>
+
+    <section id="where">
+      <span class="label">Reference</span>
+      <h2>Where things live</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Path</th><th>What it is</th></tr></thead>
+          <tbody>
+            <tr><td><code>~/dev/claude-kit</code></td><td>The kit. Edit here; changes take effect immediately</td></tr>
+            <tr><td><code>~/dev/claude-kit/docs/manual.html</code></td><td>An offline copy of this manual; <code>/tutorial</code> points here too</td></tr>
+            <tr><td><code>~/dev/claude-kit/policy.json</code></td><td>Per-repo facts: direct-push repos, prod hosts, a team no-force rule</td></tr>
+            <tr><td><code>~/dev/claude-kit/global/CLAUDE.md</code></td><td>The global rules every session and agent loads</td></tr>
+            <tr><td><code>~/dev/claude-kit/README.md</code></td><td>Why each rule exists, with the evidence</td></tr>
+            <tr><td><code>~/.claude/handoffs/</code></td><td>Handoffs, one per repo and branch</td></tr>
+            <tr><td><code>~/.claude/kit-state/guard.log</code></td><td>Every block, approval and verify-check prompt</td></tr>
+            <tr><td><code>~/.claude/kit-state/quota.json</code></td><td>Latest usage figures from the status line</td></tr>
+            <tr><td><code>/tmp/qa-shots/</code></td><td>Screenshots from <code>/qa</code></td></tr>
+            <tr><td><code>~/dev/claude-kit/tests/</code></td><td><code>test_hooks.py</code>, <code>test_install.py</code>, <code>test_kit_files.py</code>, and the two replays</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function () {
+  var KEY = "claude-kit-manual-week-v1";
+  var boxes = Array.prototype.slice.call(document.querySelectorAll("#checklist input"));
+  var progress = document.getElementById("progress");
+  var state = {};
+  try { state = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { state = {}; }
+  function render() {
+    var done = boxes.filter(function (b) { return b.checked; }).length;
+    progress.textContent = done + " of " + boxes.length + " done";
+  }
+  boxes.forEach(function (b) {
+    b.checked = !!state[b.dataset.id];
+    b.addEventListener("change", function () {
+      state[b.dataset.id] = b.checked;
+      try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+      render();
+    });
+  });
+  render();
+})();
+</script>

@@ -1,0 +1,44 @@
+---
+name: tutorial
+description: Open the claude-kit field manual and a quick cheat sheet, or answer a "how do I … with the kit" question. Use when the operator asks how to use the kit, what a kit command does, why something was blocked, or where a kit file lives.
+argument-hint: "[optional question, e.g. how does prod ok work]"
+---
+
+## Where the manual is
+
+- Offline copy: `~/.claude/kit/docs/manual.html`. To open it in the browser: `! open ~/.claude/kit/docs/manual.html`
+- The reasons behind every rule: `~/.claude/kit/README.md`
+
+## Right now
+
+- Kit: !`test -L ~/.claude/kit && echo "installed" || echo "NOT installed. Run: python3 ~/dev/claude-kit/install.py --apply --shell"`
+- Model tier: !`python3 ~/dev/claude-kit/bin/pick_model.py --explain 2>/dev/null || echo "no usage data yet (the status line writes it)"`
+
+## Cheat sheet (show this when no question was asked)
+
+| Say or type | What happens |
+|---|---|
+| "commit, push and pr" · `/ship` | gates → commit → review of non-trivial changes → PR with deploy notes |
+| "check the review comments on the pr" · `/pr` | comments and CI triaged, fixes pushed, table back |
+| "are we good?" · `/preflight` | GO / NO-GO on the exact commit |
+| "check the logs" · `/ops` | read-only prod/staging investigation |
+| "does it look right?" · `/qa <page + what to check>` | browser check, screenshots in `/tmp/qa-shots` |
+| "plan phase 2" · `/program` | plan file, waves, one review per stack |
+| `/handoff`, then `/clear` | save state, start fresh; the next session loads it |
+
+Only you: reply `prod ok` after reading a prod command · `/clear` after `/handoff` · `/model …`
+when the notice says so · `! <command>` to run something yourself.
+
+Status line: `ctx` green < 200k, amber < 400k (plan a handoff), red beyond. `5h`/`7d` amber from 60%,
+red from 85%. SAVER tier (Opus main, Sonnet agents) when 5h ≥ 85%, 7d ≥ 90%, or the week's usage is
+more than 15 points ahead of the week elapsed.
+
+Blocked by mistake? Say "that was a false positive, adjust the kit policy". The log is at
+`~/.claude/kit-state/guard.log`.
+
+## If the operator asked something: $ARGUMENTS
+
+Answer it in a few lines from `~/.claude/kit/README.md` and the kit files (`policy.json`,
+`hooks/`, `skills/`, `agents/`). Read only what the question needs, and quote the exact
+command or path. If no question was asked, show the manual link and the cheat sheet above,
+nothing else.

@@ -1,0 +1,31 @@
+{
+  "_doc": "Read by hooks/guard.py. Repo keys are the GitHub owner/name of the origin remote. Edit freely; no restart needed. The entries below are examples: replace them with your repos.",
+  "protected_branches": [
+    "develop",
+    "main",
+    "master"
+  ],
+  "repos": {
+    "example-org/team-monorepo": {
+      "no_force_push": true,
+      "_note": "team rule: not even --force-with-lease"
+    },
+    "example-user/solo-repo": {
+      "direct_push": [
+        "main"
+      ],
+      "_note": "solo repo: pushing main directly is fine"
+    }
+  },
+  "_prod_db_markers": "Regexes matched against a Postgres URL/host. A write (DDL/DML, migrate, db push, seed) to a match is denied. Add hosts whose names don't contain 'prod' (e.g. a Neon endpoint).",
+  "prod_db_markers": [
+    "(^|[.@/_:-])(prod|production)([.@/_:-]|$)",
+    "ep-cool-sky"
+  ],
+  "_prod_api_hosts": "Regexes matched against the host of a curl/httpie URL. Non-GET requests to a match are denied.",
+  "prod_api_hosts": [
+    "(^|\\.)fulfillment\\.example$",
+    "^api\\.example\\.com$",
+    "(^|\\.)shop\\.example\\.com$"
+  ]
+}
