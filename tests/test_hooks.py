@@ -489,12 +489,19 @@ go = subprocess.run([sys.executable, str(KIT / "bin" / "gates.py")], cwd=g, capt
 results.append(("docs-only change" in go, "gates  flags docs-only changes", go, ""))
 
 # --- statusline
-sl = subprocess.run([sys.executable, str(KIT / "statusline.py")], capture_output=True, text=True, input=json.dumps({
+sl = subprocess.run([sys.executable, str(KIT / "statusline.py")], capture_output=True, text=True, env=ENV, input=json.dumps({
     "model": {"display_name": "Opus 5"}, "workspace": {"current_dir": str(feat), "repo": {"name": "example-app"}},
     "pr": {"number": 252, "review_state": "approved"}, "context_window": {"total_input_tokens": 412_000},
     "rate_limits": {"five_hour": {"used_percentage": 41}, "seven_day": {"used_percentage": 88}}}))
 results.append((all(s in sl.stdout for s in ("example-app ⎇ feat/x", "PR #252", "ctx 412k", "5h 41%", "7d 88%")),
                 "status renders all segments", sl.stdout.strip(), sl.stderr[:300]))
+results.append(("⇢" not in sl.stdout, "status shows no unattended segment without a /leave", sl.stdout.strip(), ""))
+sp.write_text(json.dumps({"id": "abc12345", "name": "x unattended", "hop": 1, "started": time.time() - 840, "objective": "o"}))
+(Path(ENV["CLAUDE_KIT_STATE"]) / "agents-cache.json").write_text(json.dumps({"ts": time.time(), "rows": [{"id": "abc12345", "status": "busy", "state": "working"}]}))
+sl2 = subprocess.run([sys.executable, str(KIT / "statusline.py")], capture_output=True, text=True, env=ENV, input=json.dumps({
+    "model": {"display_name": "Opus 5"}, "workspace": {"current_dir": str(feat)}, "context_window": {"total_input_tokens": 90_000}}))
+results.append(("⇢ abc12345 working 14m" in sl2.stdout, "status shows the unattended session's state and age", sl2.stdout.strip(), sl2.stderr[:300]))
+sp.unlink()
 
 fails = [r for r in results if not r[0]]
 for ok, name, got, detail in results:
