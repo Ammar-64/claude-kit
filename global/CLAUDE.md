@@ -46,6 +46,8 @@ a kit hook; the command is blocked, so don't try variants.
   state-changing command.
 - Verify after, not before. Re-read the artifact after a scripted edit, migration, or
   backfill; exit 0 proves nothing. Assert an edit anchor matches exactly once.
+- ⛔ A commit that would include a key, a private key, a password in a connection URL, or a
+  `.env` file is blocked. Move the value to the environment or a secret store, unstage, retry.
 - ⛔ Never `git checkout --`/`restore`/`reset --hard` over uncommitted work; copy it first.
 - ⛔ No bare `git stash`/`stash pop`. The stash is shared across worktrees and sessions.
 - Scratch files go in the session scratchpad, never the repo.

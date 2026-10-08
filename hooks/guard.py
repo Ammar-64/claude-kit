@@ -18,6 +18,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import secrets as kit_secrets  # noqa: E402
 from lib import (current_branch, deny, git, load_policy, log, read_input, repo_root,  # noqa: E402
                  repo_slug, run_failing_open)
 
@@ -238,6 +239,19 @@ def rule_attribution(c, ctx):
     if ATTRIBUTION.search(text):
         return ("attribution", "This commit/PR/comment carries AI attribution. the operator's rule: nothing that "
                 "reaches GitHub mentions Claude/AI authorship. Remove the trailer/footer and retry.", False)
+    return None
+
+
+def rule_secrets(c, ctx):
+    # incidents: local .env files pointed at PROD; prod API keys sat in working trees. A commit is when they'd leave.
+    for prefix, args in c.invocations(GIT + r"\s+commit" + W):
+        m = re.search(r"-[Cc]\s+(\S+)", prefix)
+        cwd = os.path.join(ctx.cwd, os.path.expanduser(m.group(1))) if m else ctx.cwd
+        all_tracked = any(a in ("-a", "--all") or (re.fullmatch(r"-[a-zA-Z]+", a) and "a" in a) for a in args)
+        hits = kit_secrets.scan_repo(cwd, all_tracked)
+        if hits:
+            return ("secret-in-commit", "This commit would include what looks like a secret: " + "; ".join(hits[:4])
+                    + ". Move the value to an env var or secret store, unstage the file, then commit." + NO_OVERRIDE, False)
     return None
 
 
@@ -522,7 +536,7 @@ def rule_readonly_agent(c, ctx):
     return None
 
 
-RULES = [rule_attribution, rule_push, rule_git_destroy, rule_dev_stack, rule_cloud, rule_prod_data,
+RULES = [rule_attribution, rule_secrets, rule_push, rule_git_destroy, rule_dev_stack, rule_cloud, rule_prod_data,
          rule_github_etiquette, rule_readonly_agent]
 
 

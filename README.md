@@ -39,7 +39,7 @@ hooks.
 
 | Piece | Does | Why (evidence) |
 |---|---|---|
-| `hooks/guard.py` (PreToolUse Bash) | Blocks AI attribution, pushes to develop/main, plain `--force`, force pushes in repos marked no_force_push, `checkout --`/`reset --hard` over uncommitted work, bare `stash`/`pop`, `dev-stop.sh` without `--keep-data`, raw compose / `-u root` / host install in repos using the worktree dev-stack convention, and prod writes (DB, AWS, Railway, Vercel, prod APIs, Stripe live keys). Read-only agents can't commit or write. | Memories: attribution needed a history rewrite; `git checkout --` wiped 4 fixes; local `.env` is PROD; drizzle push dropped a prod CHECK; ECS secret ordering; `@copilot` pushes. The replay caught `dev-stop.sh` without `--keep-data` 4× and prod fulfillment-API DELETEs. |
+| `hooks/guard.py` (PreToolUse Bash) | Blocks AI attribution, pushes to develop/main, plain `--force`, force pushes in repos marked no_force_push, `checkout --`/`reset --hard` over uncommitted work, bare `stash`/`pop`, `dev-stop.sh` without `--keep-data`, raw compose / `-u root` / host install in repos using the worktree dev-stack convention, and prod writes (DB, AWS, Railway, Vercel, prod APIs, Stripe live keys). Read-only agents can't commit or write. A `git commit` whose diff carries a key, private key, password URL or `.env` file is blocked (`hooks/secrets.py`). | Memories: attribution needed a history rewrite; `git checkout --` wiped 4 fixes; local `.env` is PROD; drizzle push dropped a prod CHECK; ECS secret ordering; `@copilot` pushes. The replay caught `dev-stop.sh` without `--keep-data` 4× and prod fulfillment-API DELETEs. |
 | `prod ok` approval | Prod-class blocks pass for one turn when your latest typed message says `prod ok` as an answer ("is prod ok?" doesn't count). | You ran prod migrations on purpose ("merge psql -f migrations/0148"). The guard should ask, not stop you. Claude can't type your messages; subagents never inherit the approval. |
 | `hooks/agent_guard.py` (PreToolUse Agent) | Every subagent gets a chosen model. No fable subagents, no nesting, no forks past 150k context. | 4.2B subagent tokens ran on Opus/Fable. A reviewer forked itself 3× and raced the lead. |
 | `hooks/session_start.py` + `/handoff` | Handoffs live at `~/.claude/handoffs/<repo>/<branch>.md` (outside git) and load automatically on start, `/clear`, or resume. | "If I start a new session, would the context move there?" (asked repeatedly) |
@@ -77,6 +77,7 @@ python3 tests/test_install.py      # install → reinstall → uninstall on a sa
 python3 tests/replay_history.py    # replay your last 40 sessions' Bash commands through the guard
 python3 tests/replay_verify.py     # replay past turns through the verify gate
 python3 bin/pick_model.py --explain  # which model a new session would start on, and why
+python3 bin/usage_report.py          # before/after the install: context per call, long-session share, agent models, denials
 
 python3 install.py                 # dry run
 python3 install.py --apply --shell # backs up, symlinks, merges settings, adds the `claude` launcher to ~/.zshrc

@@ -407,6 +407,41 @@ r = run("session_start.py", {"cwd": str(onmain), "hook_event_name": "SessionStar
 results.append(("Other open handoffs" in r.stdout and "feat_x" in r.stdout and "sessionTitle" not in r.stdout,
                 "start  lists sibling handoffs, no title without a handoff", "", r.stdout[:300]))
 
+# --- secrets never reach a commit
+sec = TMP / "sec"; sec.mkdir()
+subprocess.run(["git", "init", "-q", str(sec)], check=True)
+(sec / "a.txt").write_text("hello\n")
+subprocess.run(["git", "-C", str(sec), "add", "-A"], check=True)
+subprocess.run(["git", "-C", str(sec), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "init"], check=True)
+def staged(name, text):
+    (sec / name).parent.mkdir(parents=True, exist_ok=True); (sec / name).write_text(text)
+    subprocess.run(["git", "-C", str(sec), "add", "-f", name], check=True)
+def unstage_all():
+    subprocess.run(["git", "-C", str(sec), "reset", "-q"], check=True)
+    subprocess.run(["git", "-C", str(sec), "checkout", "-q", "--", "."], check=True)
+    subprocess.run(["git", "-C", str(sec), "clean", "-fdq"], check=True)
+cases = [
+    ("config.ts", 'export const key = "AKIAABCDEFGHIJKLMNOP";\n', "deny", "AWS key staged"),
+    ("src/db.ts", 'const url = "postgres://app:S3cretPassw0rd@db.internal:5432/prod";\n', "deny", "password in connection URL"),
+    ("id_rsa", "-----BEGIN OPENSSH PRIVATE KEY-----\nabc\n", "deny", "private key file"),
+    (".env", "DATABASE_URL=postgres://x\n", "deny", ".env file staged"),
+    (".env.example", "AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE\nDATABASE_URL=postgres://user:password@localhost/db\n", "allow", "example env with placeholders"),
+    ("docs/setup.md", "Set STRIPE_KEY to your key (starts with sk_live_). Prod URL: postgres://app:${DB_PASSWORD}@host/db\n", "allow", "prose and ${VAR} placeholders"),
+    ("b.txt", "nothing to see\n", "allow", "benign change"),
+]
+for name, text, want, label in cases:
+    unstage_all(); staged(name, text)
+    r = run("guard.py", {"tool_input": {"command": 'git commit -m "x"'}, "cwd": str(sec)})
+    results.append((decision(r) == want, f"secret {want:5} {label}", decision(r), r.stdout[:200]))
+unstage_all()
+(sec / "a.txt").write_text('token = "ghp_' + "A" * 36 + '"\n')  # tracked, modified, NOT staged
+r = run("guard.py", {"tool_input": {"command": 'git commit -am "x"'}, "cwd": str(sec)})
+r2 = run("guard.py", {"tool_input": {"command": 'git commit -m "x"'}, "cwd": str(sec)})
+results.append((decision(r) == "deny" and decision(r2) == "allow", "secret -a takes tracked changes, plain commit doesn't", f"{decision(r)} {decision(r2)}", r.stdout[:200]))
+unstage_all()
+r = run("guard.py", {"tool_input": {"command": f'git -C {sec} commit -m "x"'}, "cwd": str(TMP)})
+results.append((decision(r) == "allow", "secret git -C with a clean index is allowed", decision(r), r.stdout[:200]))
+
 # --- /leave: launcher and pickup notice
 def leave(cwd, *args):
     return subprocess.run([sys.executable, str(KIT / "bin" / "leave.py"), *args], cwd=cwd, env=ENV, capture_output=True, text=True)

@@ -9,6 +9,8 @@ allowed-tools: Bash, Read, Grep, Glob
 
 !`python3 ~/.claude/kit/bin/gates.py $ARGUMENTS 2>/dev/null || echo "gate detection failed; read the repo CLAUDE.md for the gate commands"`
 
+Secrets that a commit would include (the guard blocks the commit if any): !`python3 ~/.claude/kit/hooks/secrets.py --all 2>/dev/null || true`
+
 ## Run them
 
 1. The repo's CLAUDE.md wins over the list above (e.g. a monorepo's `scripts/ci-local.sh` running nx affected
