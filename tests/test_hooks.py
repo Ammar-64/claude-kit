@@ -391,10 +391,34 @@ hp = subprocess.run([sys.executable, str(KIT / "hooks" / "handoff_path.py")], cw
                     capture_output=True, text=True).stdout.strip()
 Path(hp).write_text("# example-app · feat/x — test objective\nNext: run the paid paid eval\n")
 r = run("session_start.py", {"cwd": str(feat), "hook_event_name": "SessionStart", "source": "clear"})
-ok = "run the paid paid eval" in r.stdout and hp.endswith("example-user__example-app/feat_x.md")
+try:
+    so = json.loads(r.stdout)["hookSpecificOutput"]
+except Exception:
+    so = {}
+ok = "Next: run the paid paid eval" in so.get("additionalContext", "") and hp.endswith("example-user__example-app/feat_x.md")
 results.append((ok, "start  loads branch handoff", hp, r.stdout[:300] + r.stderr[:300]))
+results.append((so.get("hookEventName") == "SessionStart" and so.get("sessionTitle") == "example-app · feat/x — test objective",
+                "start  names the session after the handoff", so.get("sessionTitle"), ""))
 r = run("session_start.py", {"cwd": str(onmain), "hook_event_name": "SessionStart"})
-results.append(("Other open handoffs" in r.stdout and "feat_x" in r.stdout, "start  lists sibling handoffs", "", r.stdout[:300]))
+results.append(("Other open handoffs" in r.stdout and "feat_x" in r.stdout and "sessionTitle" not in r.stdout,
+                "start  lists sibling handoffs, no title without a handoff", "", r.stdout[:300]))
+
+# --- gate detection for /verify
+g = TMP / "gates"; (g / "apps" / "web").mkdir(parents=True)
+subprocess.run(["git", "init", "-q", str(g)], check=True)
+(g / "apps/web/package.json").write_text('{"scripts":{"typecheck":"tsc","lint":"eslint .","test":"vitest","dev":"x"}}')
+(g / "package.json").write_text('{"scripts":{"build":"turbo build"}}')
+(g / "pnpm-lock.yaml").write_text(""); (g / "nx.json").write_text("{}")
+(g / "scripts").mkdir(); (g / "scripts/ci-local.sh").write_text("")
+subprocess.run(["git", "-C", str(g), "add", "-A"], check=True)
+subprocess.run(["git", "-C", str(g), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "init"], check=True)
+(g / "apps/web/a.ts").write_text("x")
+go = subprocess.run([sys.executable, str(KIT / "bin" / "gates.py")], cwd=g, capture_output=True, text=True).stdout
+results.append((all(s in go for s in ("changed: 1 file", "apps/web: pnpm typecheck · pnpm lint · pnpm test", "pnpm nx affected", "./scripts/ci-local.sh"))
+                and "pnpm dev" not in go, "gates  lists package, nx and script gates", go, ""))
+(g / "apps/web/a.ts").unlink(); (g / "README.md").write_text("docs")
+go = subprocess.run([sys.executable, str(KIT / "bin" / "gates.py")], cwd=g, capture_output=True, text=True).stdout
+results.append(("docs-only change" in go, "gates  flags docs-only changes", go, ""))
 
 # --- statusline
 sl = subprocess.run([sys.executable, str(KIT / "statusline.py")], capture_output=True, text=True, input=json.dumps({

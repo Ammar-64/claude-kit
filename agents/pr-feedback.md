@@ -5,6 +5,7 @@ model: sonnet
 effort: low
 tools: Bash, Read, Grep, Glob
 disallowedTools: Edit, Write, NotebookEdit
+omitClaudeMd: true
 color: blue
 ---
 

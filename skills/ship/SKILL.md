@@ -16,10 +16,9 @@ argument-hint: "[stack] [draft] [notes for the PR body]"
 1. **Branch.** If you're on the trunk (develop/main), or on a branch whose PR is MERGED,
    first create `<type>/<short-slug>` from `origin/<trunk>` and move the work there. Never
    push follow-ups to a merged PR's branch.
-2. **Gates.** Run the pre-PR gates for the packages you touched: whatever the repo CLAUDE.md
-   documents (e.g. `./scripts/typecheck.sh`, lint with warnings as errors on changed lines;
-   others: `typecheck`/`check`, `lint`, `test` scoped with `--filter`). Report exact counts.
-   A red gate stops here: fix it, or tell the operator it's red and why.
+2. **Gates.** Run `/verify` (the repo's gates for the packages you touched, with exact
+   counts; `bin/gates.py` lists them, the repo CLAUDE.md wins). A red gate stops here: fix
+   it, or tell the operator it's red and why.
 3. **Stage deliberately.** Stage only this change's files. Look for strays before committing:
    screenshots, `.env*`, scratch scripts, `nohup.out`, `*.log`. Never `git add -A` blind.
 4. **Commit.** Subject: one plain-English sentence describing the behaviour change, ≤72 chars

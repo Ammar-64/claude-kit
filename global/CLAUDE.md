@@ -33,7 +33,8 @@ a kit hook; the command is blocked, so don't try variants.
 - ⛔ No `@copilot` in PR text. Don't reply to or resolve PR threads unless asked; fix, then
   summarize to the operator.
 - Stacks: always `gh stack link --base <trunk> …` (details in /ship → stacks.md).
-- Routine loops: /ship (commit → review → PR), /pr (review comments + CI), /preflight (go/no-go).
+- Routine loops: /ship (commit → review → PR), /pr (review comments + CI), /preflight (go/no-go),
+  /verify (the repo's gates with counts; runs before every commit).
   /tutorial shows the kit manual and cheat sheet.
 
 ## Prod safety
@@ -50,7 +51,7 @@ a kit hook; the command is blocked, so don't try variants.
 
 ## Context budget (the main session is ~80% of usage)
 - One session per work unit: a PR, a stack, or a program wave. When it ships, or the status
-  line shows ctx ≥ ~350k, finish the step, then offer /handoff, and the operator will /clear.
+  nudge fires (ctx ≥ 300k), finish the step, then offer /handoff, and the operator will /clear.
 - Keep bulky output out of this conversation. Delegate:
   - browser checks → `qa` (/qa)
   - prod/staging logs → `ops` (/ops)

@@ -4,6 +4,7 @@
 Handoffs live in ~/.claude/handoffs/<owner__repo>/<branch>.md (outside the repo, so nothing
 AI-related ever lands in git). Written by the /handoff skill.
 """
+import json
 import sys
 import time
 from pathlib import Path
@@ -40,7 +41,11 @@ def main():
         if others:
             out.append("Other open handoffs in this repo: " + ", ".join(f"{p.stem} ({age(p)})" for p in others))
     if out:
-        print("\n".join(out))
+        result = {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": "\n".join(out)[:9_800]}}
+        if path.exists():  # name the session after the branch so /resume and the agents list read well
+            first = (path.read_text(errors="ignore").splitlines() or [""])[0].lstrip("# ").strip()
+            result["hookSpecificOutput"]["sessionTitle"] = (first or path.stem)[:80]
+        print(json.dumps(result))
 
 
 if __name__ == "__main__":

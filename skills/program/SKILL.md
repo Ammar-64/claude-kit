@@ -18,7 +18,7 @@ This codifies what worked in earlier multi-PR programs, and removes what made th
   - blockers that need the operator or the client (missing docs, methodology questions), numbered
   - work packages, one table row each:
 
-    `WP-n · scope · model (opus = logic, sonnet = plumbing) · depends-on · gate/eval · est.`
+    `WP-n · scope · kind (logic | plumbing) · depends-on · gate/eval · est.`
 
   - critical path, and what can start now
   - risks to keep visible (paid evals and their budget, migrations touching signed/prod rows,
@@ -29,7 +29,8 @@ This codifies what worked in earlier multi-PR programs, and removes what made th
 
 - A wave is up to 4 independent WPs. Brief each as an `implementer` with `isolation:
   "worktree"`. The brief carries base branch, branch name, scope, success condition, gates,
-  and the exact files. Pass model `opus` only for logic WPs.
+  and the exact files. Model follows the tier (CLAUDE.md): `implementer` runs opus by
+  default; in SAVER pass `sonnet` for plumbing WPs, never for money or data-integrity ones.
   - Read-only exploration fans out freely (`Explore` with model haiku or sonnet).
   - Never more than 4 concurrent writers. On one shared worktree, about 30 agents thrashed
     the tree and hit rate limits.

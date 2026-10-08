@@ -29,6 +29,8 @@ if not _s.get("hooks"):
     _s.pop("hooks", None)
 if "/.claude/kit/" in _s.get("statusLine", {}).get("command", ""):
     _s.pop("statusLine")
+if "/.claude/kit/" in _s.get("subagentStatusLine", {}).get("command", ""):
+    _s.pop("subagentStatusLine")
 _s.pop("attribution", None)
 for k in ("CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH", "CLAUDE_CODE_SUBAGENT_MODEL"):
     _s.get("env", {}).pop(k, None)
@@ -71,9 +73,10 @@ checks.append((out in ("ARGS: --model fable[1m] fix the header", "ARGS: --model 
                f"launcher injects a tiered model ({out})"))
 checks.append((zsh("mcp list") == "ARGS: mcp list", "launcher leaves subcommands alone"))
 checks.append((zsh("--model sonnet -p hi") == "ARGS: --model sonnet -p hi", "launcher respects an explicit --model"))
-checks.append((s["attribution"] == {"commit": "", "pr": ""}, "attribution hidden"))
+checks.append((s["attribution"] == {"commit": "", "pr": "", "sessionUrl": False}, "attribution hidden"))
+checks.append(("subagent_statusline.py" in s.get("subagentStatusLine", {}).get("command", ""), "subagent status line installed"))
 checks.append((s["env"].get("CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH") == "1", "spawn depth 1"))
-untouched = [k for k in original if k not in ("env", "hooks", "attribution", "statusLine", "enabledPlugins", "model")
+untouched = [k for k in original if k not in ("env", "hooks", "attribution", "statusLine", "subagentStatusLine", "enabledPlugins", "model")
              and original[k] != s.get(k)]
 checks.append((not untouched, f"user-owned keys untouched {untouched}"))
 checks.append(((home / ".claude/CLAUDE.md").is_symlink(), "CLAUDE.md linked to kit"))

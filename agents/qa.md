@@ -10,6 +10,7 @@ mcpServers:
       type: stdio
       command: npx
       args: ["-y", "@playwright/mcp@latest", "--headless", "--isolated", "--output-dir", "/tmp/qa-shots"]
+omitClaudeMd: true
 color: cyan
 ---
 

@@ -397,6 +397,7 @@ td .skill { font-family: var(--mono); font-size: 0.84rem; color: var(--accent); 
             <tr><td class="say">stack this as well</td><td><span class="skill">/ship stack</span></td><td>The PR linked into the stack with <code>--base</code> set</td></tr>
             <tr><td class="say">check the review comments on the pr</td><td><span class="skill">/pr</span></td><td>Each comment: fixed in a commit, disagreed with (and why), or needs you</td></tr>
             <tr><td class="say">ci failed</td><td><span class="skill">/pr</span> → ci-doctor</td><td>The failing check, its log lines verbatim, <code>file:line</code>, the fix</td></tr>
+            <tr><td class="say">run the tests / is it green?</td><td><span class="skill">/verify</span></td><td>The repo's gates (typecheck, lint, test) for the packages that changed, with real counts. Claude Code also runs it on its own before every commit.</td></tr>
             <tr><td class="say">are we good? should I merge?</td><td><span class="skill">/preflight</span></td><td>GO or NO-GO: CI on the exact commit, migrations, env vars, freezes, rollback</td></tr>
             <tr><td class="say">check the logs</td><td><span class="skill">/ops</span></td><td>Status per environment, timeline, top errors, likely cause</td></tr>
             <tr><td class="say">does the pricing page look right?</td><td><span class="skill">/qa</span></td><td>A pass/fail table, screenshots saved in <code>/tmp/qa-shots</code></td></tr>

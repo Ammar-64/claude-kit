@@ -21,6 +21,7 @@ argument-hint: "[optional question, e.g. how does prod ok work]"
 | "commit, push and pr" · `/ship` | gates → commit → review of non-trivial changes → PR with deploy notes |
 | "check the review comments on the pr" · `/pr` | comments and CI triaged, fixes pushed, table back |
 | "are we good?" · `/preflight` | GO / NO-GO on the exact commit |
+| "run the tests" · `/verify` | the repo's gates for what changed, with counts (also runs before every commit) |
 | "check the logs" · `/ops` | read-only prod/staging investigation |
 | "does it look right?" · `/qa <page + what to check>` | browser check, screenshots in `/tmp/qa-shots` |
 | "plan phase 2" · `/program` | plan file, waves, one review per stack |
@@ -29,9 +30,9 @@ argument-hint: "[optional question, e.g. how does prod ok work]"
 Only you: reply `prod ok` after reading a prod command · `/clear` after `/handoff` · `/model …`
 when the notice says so · `! <command>` to run something yourself.
 
-Status line: `ctx` green < 200k, amber < 400k (plan a handoff), red beyond. `5h`/`7d` amber from 60%,
-red from 85%. SAVER tier (Opus main, Sonnet agents) when 5h ≥ 85%, 7d ≥ 90%, or the week's usage is
-more than 15 points ahead of the week elapsed.
+Status line: `ctx` amber means plan a handoff, red means do it after this step. `5h`/`7d` amber
+means slow down, red means the SAVER tier is near (Opus main, Sonnet agents). The live tier and
+its reason are in "Right now" above; the thresholds live in `statusline.py` and `hooks/lib.py`.
 
 Blocked by mistake? Say "that was a false positive, adjust the kit policy". The log is at
 `~/.claude/kit-state/guard.log`.

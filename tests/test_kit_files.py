@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 KIT = Path(__file__).resolve().parent.parent
-AGENT_KEYS = {"name", "description", "tools", "disallowedTools", "model", "permissionMode", "maxTurns", "skills",
+AGENT_KEYS = {"name", "description", "tools", "disallowedTools", "model", "permissionMode", "maxTurns", "skills", "omitClaudeMd",
               "mcpServers", "hooks", "memory", "background", "effort", "isolation", "color", "initialPrompt",
               "experimental"}
 SKILL_KEYS = {"name", "description", "argument-hint", "arguments", "disable-model-invocation", "user-invocable",

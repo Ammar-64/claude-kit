@@ -49,7 +49,7 @@ hooks.
 | Fable when there's headroom | The status line snapshots your 5h/7d usage. The `claude` launcher (`--shell`) starts on `fable[1m]` while weekly usage is on pace, else `opus[1m]`. `model_advisor.py` tells Claude the tier (MAX: opus agents; SAVER: sonnet agents) and tells you when a `/model` switch is due. | Rate limits never trigger `fallbackModel`, and hooks can't switch models, so this is the most automation available. |
 | `hooks/verify_gate.py` (Stop) | If code was edited since your message and no test/typecheck/lint/build/QA ran afterwards (or the edited script was never run), Claude gets one more turn to verify, or must say it's unverified. It never loops. | "are you confident nothing would break?" (200×). The replay shows it fires on 9% of code-edit turns (1% of all turns). |
 | `qa` owns its browser | Playwright runs inline in the qa agent (headless, isolated); the plugin is disabled in the main session. | Browser output was the largest context bloat |
-| Skills | `/ship`, `/pr`, `/preflight`, `/handoff`, `/qa`, `/ops`, `/program`, `/tutorial` (manual + cheat sheet; offline copy in `docs/manual.html`) | Your most repeated prompts |
+| Skills | `/ship`, `/pr`, `/preflight`, `/verify`, `/handoff`, `/qa`, `/ops`, `/program`, `/tutorial` (manual + cheat sheet; offline copy in `docs/manual.html`) | Your most repeated prompts. `/verify` is also what Claude Code (2.1.286+) runs on its own right before any commit, so gates run even outside `/ship`. |
 | `global/CLAUDE.md` | ~1k tokens of rules. The gh-stack reference moved into `/ship`. | Every subagent pays for every line |
 | `policy.json` | Per-repo facts: direct-push repos, a team no-force rule, prod DB markers, prod API hosts | Edit without touching code |
 
@@ -82,7 +82,7 @@ python3 install.py --uninstall     # removes links and hooks, restores the files
 ```
 
 The settings merge touches only `env` (spawn depth 1, subagent model sonnet), `attribution`
-(hidden), `hooks`, `statusLine`, `model` (`fable[1m]`), and the playwright plugin flag. Your auto-mode config,
+(commit, PR and session link all hidden), `hooks`, `statusLine`, `subagentStatusLine`, `model` (`fable[1m]`), and the playwright plugin flag. Your auto-mode config,
 permissions, and other plugins are untouched (verified by `test_install.py`).
 
 ## Tuning
@@ -116,6 +116,30 @@ permissions, and other plugins are untouched (verified by `test_install.py`).
 - The `qa` agent's inline Playwright needs `npx`. If the browser tools fail, re-enable the
   plugin (`enabledPlugins`); the agent accepts either tool namespace.
 
+
+## Keeping up with Claude Code
+
+Checked against 2.1.295 (2026-10-08). What the kit uses that arrived after it was built, and
+what was checked and left alone:
+
+- `attribution.sessionUrl: false` (2.1.281): the old `{commit, pr}` form left the session-link
+  trailer on for cloud and Remote Control sessions.
+- A skill named `verify` (2.1.286) is run by Claude Code itself before every non-docs commit.
+  `/verify` detects the repo's gates (`bin/gates.py`: workspace package scripts, Nx affected,
+  `scripts/ci-local.sh`, Makefile, pytest/ruff/mypy) and reports counts.
+- `omitClaudeMd: true` (2.1.271) on `qa` and `pr-feedback`: they return reports to the lead,
+  so the ~1k tokens of global rules bought nothing per spawn. `ops` and `ci-doctor` keep it
+  (repo CLAUDE.md names services, scripts and log locations they need).
+- SessionStart `sessionTitle`: a session that loads a handoff is named after it, so `/resume`
+  and the agents list show "repo · branch — objective" instead of the first prompt.
+- `subagentStatusLine`: model and context size per running subagent, so an agent on the wrong
+  model is visible while it runs, not in next month's usage report.
+- Left alone, on purpose: `fallbackModel` still never triggers on rate limits (docs: "rate-limit
+  … errors never trigger a switch"), so the launcher stays. `onFailure: "block"` (2.1.295) would
+  make the guard fail closed; it's a day-old flag with no docs page yet, revisit. `PreModelSwitch`
+  could block `/model fable` in the SAVER tier, but the tier is advice, not policy.
+- Worth running occasionally: `/doctor prompt-audit` (2.1.283) over CLAUDE.md, skills and
+  agents, and `/skill-doctor`.
 
 ## Review log
 
