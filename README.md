@@ -130,8 +130,9 @@ what was checked and left alone:
 - `omitClaudeMd: true` (2.1.271) on `qa` and `pr-feedback`: they return reports to the lead,
   so the ~1k tokens of global rules bought nothing per spawn. `ops` and `ci-doctor` keep it
   (repo CLAUDE.md names services, scripts and log locations they need).
-- SessionStart `sessionTitle`: a session that loads a handoff is named after it, so `/resume`
-  and the agents list show "repo · branch — objective" instead of the first prompt.
+- SessionStart `sessionTitle`: a session that starts or resumes on a handoff is named after it, so
+  `/resume` and the agents list show "repo · branch — objective" instead of the first prompt. (Titles
+  are ignored after `/clear`, and a title you set yourself is kept.)
 - `subagentStatusLine`: model and context size per running subagent, so an agent on the wrong
   model is visible while it runs, not in next month's usage report.
 - Left alone, on purpose: `fallbackModel` still never triggers on rate limits (docs: "rate-limit

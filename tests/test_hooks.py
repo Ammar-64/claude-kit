@@ -390,7 +390,7 @@ results.append((r2.stdout.strip() == "", "nudge  hook doesn't repeat at the same
 hp = subprocess.run([sys.executable, str(KIT / "hooks" / "handoff_path.py")], cwd=feat, env=ENV,
                     capture_output=True, text=True).stdout.strip()
 Path(hp).write_text("# example-app · feat/x — test objective\nNext: run the paid paid eval\n")
-r = run("session_start.py", {"cwd": str(feat), "hook_event_name": "SessionStart", "source": "clear"})
+r = run("session_start.py", {"cwd": str(feat), "hook_event_name": "SessionStart", "source": "startup"})
 try:
     so = json.loads(r.stdout)["hookSpecificOutput"]
 except Exception:
@@ -399,6 +399,9 @@ ok = "Next: run the paid paid eval" in so.get("additionalContext", "") and hp.en
 results.append((ok, "start  loads branch handoff", hp, r.stdout[:300] + r.stderr[:300]))
 results.append((so.get("hookEventName") == "SessionStart" and so.get("sessionTitle") == "example-app · feat/x — test objective",
                 "start  names the session after the handoff", so.get("sessionTitle"), ""))
+for payload, why in (({"source": "clear"}, "after /clear"), ({"source": "resume", "session_title": "mine"}, "title already set")):
+    rc = run("session_start.py", {"cwd": str(feat), "hook_event_name": "SessionStart", **payload})
+    results.append(("sessionTitle" not in rc.stdout and "hookSpecificOutput" in rc.stdout, f"start  no title {why}", rc.stdout[:160], ""))
 r = run("session_start.py", {"cwd": str(onmain), "hook_event_name": "SessionStart"})
 results.append(("Other open handoffs" in r.stdout and "feat_x" in r.stdout and "sessionTitle" not in r.stdout,
                 "start  lists sibling handoffs, no title without a handoff", "", r.stdout[:300]))

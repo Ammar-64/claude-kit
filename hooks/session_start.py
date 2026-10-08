@@ -42,7 +42,9 @@ def main():
             out.append("Other open handoffs in this repo: " + ", ".join(f"{p.stem} ({age(p)})" for p in others))
     if out:
         result = {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": "\n".join(out)[:9_800]}}
-        if path.exists():  # name the session after the branch so /resume and the agents list read well
+        # Name the session after the handoff so /resume and the agents list read well. Titles are
+        # ignored on clear/compact (docs), and a title the operator set themselves is kept.
+        if path.exists() and data.get("source", "startup") in ("startup", "resume", "fork") and not data.get("session_title"):
             first = (path.read_text(errors="ignore").splitlines() or [""])[0].lstrip("# ").strip()
             result["hookSpecificOutput"]["sessionTitle"] = (first or path.stem)[:80]
         print(json.dumps(result))
