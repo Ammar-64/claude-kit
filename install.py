@@ -25,7 +25,8 @@ MARK = "/.claude/kit/"
 
 AGENTS = sorted(p.stem for p in (KIT / "agents").glob("*.md"))
 SKILLS = sorted(p.name for p in (KIT / "skills").iterdir() if (p / "SKILL.md").exists())
-ENV = {"CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": "1", "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet"}
+ENV = {"CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": "1", "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet",
+       "CLAUDE_CODE_SUBAGENT_EFFORT": "medium"}  # 2.1.316: agents that pin no effort ran at the session's
 ATTRIBUTION = {"commit": "", "pr": "", "sessionUrl": False}  # sessionUrl: 2.1.281+; false form keeps older CLIs reading the file
 PLAYWRIGHT_PLUGIN = "playwright@claude-plugins-official"
 DEFAULT_MODEL = "fable[1m]"  # static default (desktop app, remote); the launcher adapts per session
@@ -46,13 +47,16 @@ PRIOR = HOME / "kit-state" / "prior-settings.json"  # pre-kit values of the keys
 ABSENT = "__absent__"
 
 
-def hook(script, timeout=10):
-    return {"type": "command", "command": f"{PY} ~/.claude/kit/hooks/{script}", "timeout": timeout}
+def hook(script, timeout=10, on_failure=None):
+    h = {"type": "command", "command": f"{PY} ~/.claude/kit/hooks/{script}", "timeout": timeout}
+    if on_failure:  # 2.1.295+: a guard that can't start, times out or prints garbage blocks the call
+        h["onFailure"] = on_failure
+    return h
 
 
 HOOKS = {
-    "PreToolUse": [{"matcher": "Bash", "hooks": [hook("guard.py")]},
-                   {"matcher": "Agent|Task", "hooks": [hook("agent_guard.py")]}],
+    "PreToolUse": [{"matcher": "Bash", "hooks": [hook("guard.py", 20, on_failure="block")]},
+                   {"matcher": "Agent|Task|Workflow", "hooks": [hook("agent_guard.py", on_failure="block")]}],
     "SessionStart": [{"hooks": [hook("session_start.py")]}],
     "UserPromptSubmit": [{"hooks": [hook("context_nudge.py", 5), hook("model_advisor.py", 5)]}],
     "Stop": [{"hooks": [hook("verify_gate.py")]}],

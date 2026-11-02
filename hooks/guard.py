@@ -128,13 +128,23 @@ class Ctx:
         self.agent_type = data.get("agent_type") if data.get("agent_id") else None
         self.transcript = None if data.get("agent_id") else data.get("transcript_path")
         self.policy = load_policy()
-        self._root = self._approved = None
+        self._root = self._main_root = self._approved = None
 
     @property
     def root(self):
         if self._root is None:
             self._root = repo_root(self.cwd)
         return self._root
+
+    @property
+    def main_root(self):
+        """Root of the main working tree. In a worktree, `root` is the worktree itself; the main tree
+        (and every other worktree under <repo>/.claude/worktrees/) is still "the repo"."""
+        if self._main_root is None:
+            common = git(self.cwd, "rev-parse", "--git-common-dir")
+            p = Path(os.path.expanduser(common)) if common else None
+            self._main_root = str((p if p.is_absolute() else Path(self.cwd) / p).resolve().parent) if p else ""
+        return self._main_root
 
     def repo_policy(self, d=None):
         return self.policy.get("repos", {}).get(repo_slug(d or self.cwd), {})
@@ -198,6 +208,38 @@ def dirty(cwd, paths=None):
 
 def matches_any(patterns, text):
     return any(re.search(p, text or "", re.I) for p in patterns)
+
+
+def inside_repo(ctx, path):
+    """True when path is in this repo: the current working tree or the main one (so another
+    agent's worktree under <repo>/.claude/worktrees/ counts). /tmp and the scratchpad are not."""
+    rp = str(Path(path).resolve())
+    for r in (ctx.root, ctx.main_root):
+        if r:
+            r = str(Path(r).resolve())
+            if rp == r or rp.startswith(r + os.sep):
+                return True
+    return False
+
+
+def segments(c, ctx):
+    """(code, masked, cwd) per `&&` / `;` / `|` separated segment, following `cd <dir>` between
+    them. cwd is None after a `cd` the guard can't resolve (a variable or a substitution)."""
+    out, cur, pos = [], ctx.cwd, 0
+    for m in list(SEP.finditer(c.masked)) + [None]:
+        end = m.start() if m else len(c.masked)
+        code, masked = c.code[pos:end], c.masked[pos:end]
+        out.append((code, masked, cur))
+        cd = re.match(r"\s*cd\s+(\S+)", code)
+        if cd:
+            target = cd.group(1).strip("'\"")
+            if "$" in target or "`" in target:
+                cur = None
+            else:
+                p = Path(os.path.expanduser(target))
+                cur = str(p) if p.is_absolute() else (str(Path(cur) / p) if cur else None)
+        pos = m.end() if m else end
+    return out
 
 
 def read_rel(ctx, f, limit):
@@ -315,8 +357,12 @@ def rule_git_destroy(c, ctx):
             paths = [a for a in positionals(args) if (Path(d) / a).exists()
                      and not git(d, "rev-parse", "--verify", "-q", a)]
         if paths and dirty(d, paths):
+            # a `cp <file> <somewhere>` earlier in the same command is the backup the message asks for
+            if all(re.search(PRE + r"cp\s+(?:-\w+\s+)*" + re.escape(p) + r"\s+\S+", c.code) for p in paths):
+                continue
             return ("discard-changes", f"`git {sub}` would discard uncommitted edits in {', '.join(paths[:3])} "
-                    "and report success. Copy the file(s) to the scratchpad first, then restore from the copy.", False)
+                    "and report success. Copy the file(s) to the scratchpad first (`cp <file> <scratch> && git "
+                    f"{sub} …` in one command passes), then restore from the copy.", False)
     for prefix, args in c.invocations(GIT + r"\s+stash" + W):
         sub = args[0] if args and not args[0].startswith("-") else "push"
         named = any(a in ("-m", "--message") or a.startswith("--message=") for a in args)
@@ -475,6 +521,8 @@ def rule_prod_data(c, ctx):
     hosts = ctx.policy.get("prod_api_hosts", [])
     for _, args in c.invocations(r"(?:curl|wget|http|https|xh)" + W):
         method = "GET"
+        # curl -G/--get sends -d as the query string: a read (guard log: an inventory lookup was denied as a write)
+        get_forced = any(a == "--get" or re.fullmatch(r"-[a-zA-Z]*G[a-zA-Z]*", a) for a in args)
         for i, a in enumerate(args):
             short = re.fullmatch(r"-([a-zA-Z]*)X(\S*)", a)
             if a in ("-X", "--request") and i + 1 < len(args):
@@ -483,10 +531,11 @@ def rule_prod_data(c, ctx):
                 method = a.split("=", 1)[1].upper()
             elif short:
                 method = (short.group(2) or (args[i + 1] if i + 1 < len(args) else "GET")).upper()
-            elif method == "GET" and re.fullmatch(r"-[a-zA-Z]*[dFT][a-zA-Z]*", a):
+            elif method == "GET" and not get_forced and re.fullmatch(r"-[a-zA-Z]*[dFT][a-zA-Z]*", a):
                 method = "POST"
-            elif method == "GET" and (a in ("--data", "--data-raw", "--data-binary", "--data-urlencode", "--json",
-                                            "-F", "--form", "-T", "--upload-file") or re.match(r"-d(?!-)", a)):
+            elif method == "GET" and not get_forced and (
+                    a in ("--data", "--data-raw", "--data-binary", "--data-urlencode", "--json",
+                          "-F", "--form", "-T", "--upload-file") or re.match(r"-d(?!-)", a)):
                 method = "POST"
             elif i == 0 and a.upper() in ("POST", "PUT", "PATCH", "DELETE"):
                 method = a.upper()  # httpie: http POST url
@@ -507,32 +556,70 @@ def rule_github_etiquette(c, ctx):
     return None
 
 
-READONLY_WRITES = [
-    GIT + r"\s+(?:commit|push|merge|rebase|reset|cherry-pick|revert|am|tag|stash|switch|checkout|branch\s+-[dDmM])" + W,
+READONLY_REMOTE = [  # side effects beyond any working tree: never from a read-only agent
+    GIT + r"\s+push" + W,
     r"gh\s+pr\s+(?:create|merge|edit|comment|review|close|reopen|ready)" + W,
     r"gh\s+(?:run\s+(?:rerun|cancel)|workflow\s+run|stack\s+\w+)" + W,
     r"gh\s+api\b[^\n;&|]*(?:-X|--method)\s*(?:POST|PATCH|PUT|DELETE)",
-    r"(?:sed|perl)\s+(?:-\w+\s+)*-i",
     r"(?:npm|pnpm|yarn)\s+(?:install|add|remove|i)" + W,
 ]
+GIT_MUTATION = GIT + r"\s+(?:commit|merge|rebase|reset|cherry-pick|revert|am|tag|stash|switch|checkout|branch\s+-[dDmM])" + W
+SCRATCH = (" Scratch work is fine: write under /tmp or the scratchpad, or `git worktree add /tmp/<name> <sha>` "
+           "for a mutation check. Never the repo or another agent's worktree.")
 
 
 def rule_readonly_agent(c, ctx):
-    # memory: a reviewer spawned forks that raced the lead's commits; read-only must be real, not a request
+    # incident: a reviewer spawned forks that raced the lead's commits; read-only must be real, not a request.
+    # A month of guard logs then showed reviewers retrying probes under /tmp a dozen times, so scratch
+    # writes are allowed and only the repo (current tree + main tree + sibling worktrees) is protected.
     if ctx.agent_type not in READONLY_AGENTS:
         return None
-    for p in READONLY_WRITES:
+    who = f"The {ctx.agent_type} agent"
+    for p in READONLY_REMOTE:
         if c.has(p):
-            return ("readonly-agent", f"The {ctx.agent_type} agent is read-only: it reports, the lead changes "
-                    "things. Put the change in your report (mutation checks go in REQUESTED MUTATIONS).", False)
-    for target in re.findall(r"(?<![0-9&=\-])>>?\s*([^\s&|;<>]+)", c.masked):
-        t = os.path.expanduser(target)
-        if t.startswith(("/dev/", "&")) or "$" in t or "_" * 3 in t:
-            continue
-        p = Path(t) if Path(t).is_absolute() else Path(ctx.cwd) / t
-        if ctx.root and str(p.resolve()).startswith(str(Path(ctx.root).resolve()) + os.sep):
-            return ("readonly-agent", f"The {ctx.agent_type} agent must not write into the repo ({t}). "
-                    "Write scratch output under /tmp.", False)
+            return ("readonly-agent", f"{who} is read-only: it reports, the lead changes things. "
+                    "Put the change in your report (mutation checks go in REQUESTED MUTATIONS).", False)
+    for code, masked, cwd in segments(c, ctx):
+        for m in re.finditer(PRE + "(" + GIT_MUTATION + ")", masked):
+            mc = re.search(r"-C\s+(\S+)", code[m.start(1):m.end(1)])
+            if mc:
+                p = Path(os.path.expanduser(mc.group(1).strip("'\"")))
+                d = str(p) if p.is_absolute() else (str(Path(cwd) / p) if cwd else None)
+            else:
+                d = cwd
+            if d is None or inside_repo(ctx, d):
+                return ("readonly-agent", f"{who} is read-only in the repo: it reports, the lead changes things."
+                        + SCRATCH, False)
+        for m in re.finditer(PRE + r"(?:sed|perl)\s+(?:-\w+\s+)*-i", masked):
+            try:
+                args = shlex.split(code[m.end():], comments=False)
+            except ValueError:
+                args = code[m.end():].split()
+            targets = []
+            for a in args:
+                if not a or a.startswith("-"):
+                    continue
+                p = Path(os.path.expanduser(a))
+                if p.is_absolute():
+                    targets.append(p)
+                elif cwd is None:
+                    targets.append(None)
+                elif (Path(cwd) / p).exists():
+                    targets.append(Path(cwd) / p)
+            if not targets or any(t is None or inside_repo(ctx, t) for t in targets):
+                return ("readonly-agent", f"{who} must not edit files in the repo in place." + SCRATCH, False)
+        for target in re.findall(r"(?<![0-9&=\-])>>?\s*([^\s&|;<>]+)", masked):
+            t = os.path.expanduser(target)
+            if t.startswith(("/dev/", "&")) or "$" in t or "_" * 3 in t:
+                continue
+            p = Path(t)
+            if not p.is_absolute():
+                if cwd is None:
+                    return ("readonly-agent", f"{who} must not write into the repo ({t}: the guard can't tell "
+                            "where that lands)." + SCRATCH, False)
+                p = Path(cwd) / p
+            if inside_repo(ctx, p):
+                return ("readonly-agent", f"{who} must not write into the repo ({t})." + SCRATCH, False)
     return None
 
 

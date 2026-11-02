@@ -32,7 +32,7 @@ if "/.claude/kit/" in _s.get("statusLine", {}).get("command", ""):
 if "/.claude/kit/" in _s.get("subagentStatusLine", {}).get("command", ""):
     _s.pop("subagentStatusLine")
 _s.pop("attribution", None)
-for k in ("CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH", "CLAUDE_CODE_SUBAGENT_MODEL"):
+for k in ("CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH", "CLAUDE_CODE_SUBAGENT_MODEL", "CLAUDE_CODE_SUBAGENT_EFFORT"):
     _s.get("env", {}).pop(k, None)
 (home / ".claude" / "settings.json").write_text(json.dumps(_s, indent=2))
 original = _s
@@ -76,6 +76,10 @@ checks.append((zsh("--model sonnet -p hi") == "ARGS: --model sonnet -p hi", "lau
 checks.append((s["attribution"] == {"commit": "", "pr": "", "sessionUrl": False}, "attribution hidden"))
 checks.append(("subagent_statusline.py" in s.get("subagentStatusLine", {}).get("command", ""), "subagent status line installed"))
 checks.append((s["env"].get("CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH") == "1", "spawn depth 1"))
+checks.append((s["env"].get("CLAUDE_CODE_SUBAGENT_EFFORT") == "medium", "unpinned subagent effort capped at medium"))
+_pre = [h for e in s["hooks"]["PreToolUse"] for h in e["hooks"] if "/.claude/kit/" in h.get("command", "")]
+checks.append((len(_pre) == 2 and all(h.get("onFailure") == "block" for h in _pre), "both PreToolUse guards fail closed"))
+checks.append((any(e.get("matcher") == "Agent|Task|Workflow" for e in s["hooks"]["PreToolUse"]), "agent guard also matches Workflow"))
 untouched = [k for k in original if k not in ("env", "hooks", "attribution", "statusLine", "subagentStatusLine", "enabledPlugins", "model")
              and original[k] != s.get(k)]
 checks.append((not untouched, f"user-owned keys untouched {untouched}"))

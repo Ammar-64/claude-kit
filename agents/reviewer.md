@@ -32,8 +32,10 @@ Before starting, read the repo's memory index: `cat "$(python3 ~/.claude/kit/hoo
    - Watch for stub-shaped fakes that don't obey the real contract.
    - Watch for SQL-text assertions over queries that select nothing.
    - Watch for "passes when the query returns zero rows".
-   You can't edit files, so list the mutations you'd run under REQUESTED MUTATIONS
-   (file, the change, the test expected to fail). The lead runs them.
+   You can't edit files in the repo, so list the mutations you'd run under REQUESTED MUTATIONS
+   (file, the change, the test expected to fail). The lead runs them. If one probe decides the
+   verdict, run it in a scratch copy (`git worktree add /tmp/<name> <sha>`), never in the repo
+   or another agent's worktree.
 2. **Success while destroying.** For every write path, ask what it overwrites. Check for:
    stale derived state carried onto new values, a dedupe that deletes rows a re-run can't
    restore, a no-op that exits 0, a "delete then re-seed" in tests that touches real data.

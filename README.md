@@ -77,7 +77,8 @@ author's sessions used to run for days. Same amount of work, half the tokens.
   never inherit the approval.
 - **Subagents:** every one gets an explicit model, none gets the top-tier model, none spawns
   further agents, none forks past 150k of context. Read-only agents cannot commit, push,
-  install or write into the repo.
+  install or write into the repo; scratch work under `/tmp` (a `git worktree add /tmp/<name>`
+  copy, say) is allowed.
 - **Unverified edits:** a Stop hook sends Claude back once if it edited code and ran no
   test, typecheck, lint, build or browser check afterwards. It must verify or say plainly that
   the change is unverified. It never loops.
@@ -195,8 +196,11 @@ python3 bin/pick_model.py --explain  # which model a new session would start on,
   runs, which is where the incidents came from.
 - **`prod ok` approves the whole turn**, not one command. Say it only after reading what Claude
   proposed.
-- **Hooks fail open.** A crashed hook allows the command rather than blocking all work.
-  Claude Code 2.1.295 added `onFailure: "block"`; the kit will adopt it once documented.
+- **The guards fail closed, the rest fail open.** The two PreToolUse guards carry
+  `onFailure: "block"` (2.1.295): if a guard can't start, times out or prints garbage, the call is
+  blocked and the hook is named, so a moved python or a bad edit shows up at once. A bug inside a
+  rule still lets the command through (`run_failing_open`). The nudge, advisor, session-start and
+  verify hooks fail open.
 - **Claude Code moves.** Session-title rules changed within a day of being adopted. The
   "Keeping up" section below records what was checked and when; repeat it monthly.
 - **Background sessions** need a trusted workspace (run `claude` there once) and share the
@@ -204,8 +208,31 @@ python3 bin/pick_model.py --explain  # which model a new session would start on,
 
 ## Keeping up with Claude Code
 
-Checked against 2.1.295 (2026-10-08):
+Checked against 2.1.316 (2026-11-02); the pass before that was against 2.1.295 (2026-10-08).
 
+- `onFailure: "block"` on the two PreToolUse guards (see Limits above). 20s timeout for the Bash
+  guard, 10s for the agent guard; the Bash guard itself runs in tens of milliseconds.
+- `CLAUDE_CODE_SUBAGENT_EFFORT=medium` (2.1.316): subagents that pin no effort (Explore,
+  general-purpose, plugin agents) ran at the main session's effort. Kit agents keep their own.
+- The agent guard also matches the `Workflow` tool: a stage that names the top-tier model is
+  denied. Unpinned workflow stages already fall back to `CLAUDE_CODE_SUBAGENT_MODEL`.
+- Read-only agents may use scratch space: `sed -i`, redirects and git mutations are denied only
+  inside the repo (the current tree, the main tree, and sibling worktrees under
+  `.claude/worktrees/`). A month of guard logs showed reviewers retrying `/tmp` probes a dozen times.
+- `git checkout -- <file>` over a dirty file passes when the same command copied the file first
+  (`cp <file> <scratch> && git checkout -- <file>`), which is what the deny message asks for.
+- `curl -G` with `-d` is a GET (the data becomes the query string); the prod-API rule no longer
+  reads it as a write.
+- Measured and left alone: `subagentPromptCacheTtl: "1h"`. Subagents get a 5-minute prompt cache
+  even on a subscription. On the author's transcripts, 2.5% of subagent input was a cache write and
+  only 0.8% sat behind a 5-to-60-minute gap a 1h TTL would bridge; the 1h write rate costs more.
+  Measure your own before setting it.
+- Noted: idle compaction (2.1.299, default on) summarizes a 200k+ session idle for ~54 minutes.
+  `/handoff` then `/clear` stays cheaper; the SessionStart hook re-injects the handoff after a
+  compaction too.
+- Monthly pass: the changelog since the version above, `/usage` (`f` applies its fixes),
+  `/doctor prompt-audit` and `/skill-doctor`, `python3 bin/usage_report.py`, and the DENY lines in
+  `~/.claude/kit-state/guard.log` for false positives.
 - `attribution.sessionUrl: false` (2.1.281): the older `{commit, pr}` form left the session link on.
 - A skill named `verify` (2.1.286) is run by Claude Code before every non-docs commit. The kit's
   detects the repo's gates (`bin/gates.py`: workspace package scripts, Nx affected, CI-local
@@ -215,9 +242,9 @@ Checked against 2.1.295 (2026-10-08):
   (ignored after `/clear`; a title you set yourself is kept).
 - `subagentStatusLine` (2.1.293 for `agentType`) for the per-subagent row.
 - `claude --bg`, `attach`, `logs`, `stop` are what `/leave` builds on.
-- Left alone: `fallbackModel` still never fires on rate limits; `onFailure: "block"` (2.1.295)
-  until documented; `PreModelSwitch` could enforce the tier but the tier is advice.
-- Worth running occasionally: `/doctor prompt-audit` over CLAUDE.md, skills and agents.
+- Left alone: `fallbackModel` still never fires on rate limits; `PreModelSwitch` could enforce
+  the tier but the tier is advice; `permissions.blockWritesOutsideWorkingDirectories` (2.1.314)
+  would also refuse the Write tool's scratchpad and handoff files.
 
 ## Review log
 

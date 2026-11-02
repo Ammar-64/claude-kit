@@ -200,6 +200,22 @@ bash("reviewer sed -i", feat, "sed -i '' 's/a/b/' app.ts", "deny", agent="review
 bash("reviewer redirect into repo", feat, "echo x > app.ts", "deny", agent="reviewer")
 bash("ci-doctor reruns", feat, "gh run rerun 123 --failed", "deny", agent="ci-doctor")
 bash("qa checks out", feat, "git checkout main", "deny", agent="qa")
+# read-only agents may use scratch space; "the repo" is the current tree, the main tree and sibling worktrees
+sh(feat, "git", "worktree", "add", "-q", ".claude/worktrees/rev", "-b", "rev-wt")
+sh(feat, "git", "worktree", "add", "-q", ".claude/worktrees/impl", "-b", "impl-wt")
+rev_wt, impl_wt = feat / ".claude/worktrees/rev", feat / ".claude/worktrees/impl"
+bash("reviewer sed -i on a scratch file", rev_wt, "sed -i '' 's/a/b/' /tmp/kit-rev-scratch/x.ts", "allow", agent="reviewer")
+bash("reviewer writes after cd to scratch", rev_wt, "mkdir -p /tmp/kit-rev-scratch && cd /tmp/kit-rev-scratch && cat > t.test.ts <<'EOF'\nx\nEOF", "allow", agent="reviewer")
+bash("reviewer checkout in scratch worktree", rev_wt, "cd /tmp/kit-rev-scratch && git checkout -q --detach HEAD~1", "allow", agent="reviewer")
+bash("reviewer git -C scratch checkout", rev_wt, "git -C /tmp/kit-rev-scratch checkout main", "allow", agent="reviewer")
+bash("reviewer writes into a sibling worktree", rev_wt, f"cd {impl_wt} && echo x > y.ts", "deny", agent="reviewer")
+bash("reviewer sed -i in a sibling worktree", rev_wt, f"sed -i '' 's/a/b/' {impl_wt}/app.ts", "deny", agent="reviewer")
+bash("reviewer writes into the main tree", rev_wt, f"echo x > {feat}/app.ts", "deny", agent="reviewer")
+bash("reviewer cd to a variable dir then writes", rev_wt, "cd $D && echo x > y.ts", "deny", agent="reviewer")
+bash("reviewer checkout in own worktree", rev_wt, "git checkout -q main", "deny", agent="reviewer")
+bash("reviewer pushes from scratch", rev_wt, "cd /tmp/kit-rev-scratch && git push origin HEAD", "deny", agent="reviewer")
+bash("checkout after a scratch copy", feat, f"cp app.ts {TMP}/app.ts.bak && git checkout -- app.ts", "allow")
+bash("checkout with a copy of another file", feat, f"cp msg.txt {TMP}/msg.bak && git checkout -- app.ts", "deny")
 
 # --- "prod ok" approval: only the operator's latest typed message counts, only in the main session
 def transcript(name, last_user_text):
@@ -250,6 +266,9 @@ for n, cwd, c, exp in [
     ("R4 curl --request=POST prod", feat, "curl --request=POST https://api.fulfillment.example/orders", "deny"),
     ("R4 curl -sd data prod", feat, "curl -sd '{}' https://api.fulfillment.example/orders", "deny"),
     ("R4 curl -fsSL GET prod", feat, "curl -fsSL https://api.fulfillment.example/orders", "allow"),
+    ("R4 curl -G with -d is a GET", feat, "curl -s -G https://api.fulfillment.example/v2/inventory -d sku=80", "allow"),
+    ("R4 curl -sG clustered with --data-urlencode", feat, "curl -sG https://api.fulfillment.example/v2/inventory --data-urlencode sku=80", "allow"),
+    ("R4 curl -G -X POST is still a write", feat, "curl -G -X POST https://api.fulfillment.example/v2/inventory -d sku=80", "deny"),
     ("R9 stash drop by explicit ref", feat, "git stash push -m tag1 && git stash drop stash@{0}", "allow"),
     ("R9 bare stash drop", feat, "git stash drop", "deny"),
     ("R9 stash clear", feat, "git stash clear", "deny"),
@@ -284,6 +303,11 @@ big = TMP / "big.jsonl"
 big.write_text(json.dumps({"type": "assistant", "message": {"usage": {"input_tokens": 10, "cache_read_input_tokens": 420_000}}}) + "\n")
 agent("fork small context", {"subagent_type": "fork", "prompt": "x"}, "allow", transcript_path=str(small))
 agent("fork big context", {"subagent_type": "fork", "prompt": "x"}, "deny", transcript_path=str(big))
+agent("workflow stage on fable", {"script": "export const meta = {name: 'x', description: 'y'}\nawait agent('p', {model: 'fable'})"},
+      "deny", tool_name="Workflow")
+agent("workflow stage on sonnet", {"script": "export const meta = {name: 'x', description: 'y'}\nawait agent('p', {model: 'sonnet'})"},
+      "allow", tool_name="Workflow")
+agent("workflow from a subagent", {"script": "await agent('p')"}, "deny", tool_name="Workflow", agent_id="a1", agent_type="implementer")
 
 # --- quota tiers (pure policy)
 sys.path.insert(0, str(KIT / "hooks"))
