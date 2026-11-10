@@ -208,7 +208,17 @@ python3 bin/pick_model.py --explain  # which model a new session would start on,
 
 ## Keeping up with Claude Code
 
-Checked against 2.1.316 (2026-11-02); the pass before that was against 2.1.295 (2026-10-08).
+Checked against 2.1.322 (2026-11-10, the Fable 5.2 release); before that 2.1.316 (2026-11-02)
+and 2.1.295 (2026-10-08).
+
+- Fable 5.2 (2.1.321): nothing to rename, the kit only uses aliases and `fable` now resolves to
+  5.2. Its default effort is `medium`, and a top-level `effortLevel` no longer applies to it; the
+  kit pins nothing. To raise it, run `/effort high` (Enter saves it per model, `s` is this session
+  only). Don't use `CLAUDE_CODE_EFFORT_LEVEL`, which also overrides the subagent cap.
+- The agent guard refuses any model name containing `fable` or `mythos` (`fable[1m]`,
+  `claude-fable-5-2`), not only the bare alias, for Agent calls and Workflow stages.
+- `/leave` starts its session with `permissions.denyInsteadOfPrompting` (2.1.319), so unattended
+  work gets a denial instead of waiting on a prompt nobody will answer.
 
 - `onFailure: "block"` on the two PreToolUse guards (see Limits above). 20s timeout for the Bash
   guard, 10s for the agent guard; the Bash guard itself runs in tens of milliseconds.

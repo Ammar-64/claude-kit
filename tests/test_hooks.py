@@ -296,6 +296,9 @@ agent("Explore haiku", {"subagent_type": "Explore", "model": "haiku", "prompt": 
 agent("kit reviewer unpinned ok", {"subagent_type": "reviewer", "prompt": "x"}, "allow")
 agent("plugin inherit agent no model", {"subagent_type": "pr-review-toolkit:silent-failure-hunter", "prompt": "x"}, "deny")
 agent("fable", {"subagent_type": "implementer", "model": "fable", "prompt": "x"}, "deny")
+agent("fable by full id", {"subagent_type": "implementer", "model": "claude-fable-5-2", "prompt": "x"}, "deny")
+agent("fable 1m alias", {"subagent_type": "Explore", "model": "fable[1m]", "prompt": "x"}, "deny")
+agent("workflow stage on a fable id", {"script": "await agent('p', {model: 'claude-fable-5-2'})"}, "deny", tool_name="Workflow")
 agent("nested spawn", {"subagent_type": "Explore", "model": "haiku", "prompt": "x"}, "deny", agent_id="a1", agent_type="reviewer")
 small = TMP / "small.jsonl"
 small.write_text(json.dumps({"type": "assistant", "message": {"usage": {"input_tokens": 10, "cache_read_input_tokens": 40_000}}}) + "\n")
@@ -475,6 +478,8 @@ r = leave(onmain, "start", "--objective", "finish it", "--dry-run")
 results.append((r.returncode == 1 and "feature branch" in r.stdout, "leave  refuses to start on the trunk", r.stdout[:200], ""))
 r = leave(feat, "start", "--objective", "finish the eval runner", "--dry-run", "--model", "opus[1m]")
 cmd = json.loads(r.stdout.split("DRY RUN: ", 1)[1]) if "DRY RUN: " in r.stdout else []
+results.append(("--settings" in cmd and json.loads(cmd[cmd.index("--settings") + 1]) == {"permissions": {"denyInsteadOfPrompting": True}},
+                "leave  unattended session denies instead of waiting on a prompt", r.stdout[:200], ""))
 results.append((cmd[:4] == ["claude", "--bg", "--model", "opus[1m]"] and "--name" in cmd and "LEAVE DONE" in cmd[-1]
                 and "finish the eval runner" in cmd[-1] and "Never merge" in cmd[-1] and "hop 1 of 3" in cmd[-1],
                 "leave  dry run builds the background command and brief", r.stdout[:200], r.stderr[:300]))

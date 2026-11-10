@@ -102,10 +102,15 @@ def quota_blocked(five, seven):
     return ""
 
 
+UNATTENDED_SETTINGS = json.dumps({"permissions": {"denyInsteadOfPrompting": True}})
+
+
 def launch(cwd, objective, hop, model, dry_run):
     repo, branch = repo_slug(cwd) or Path(cwd).name, current_branch(cwd) or "detached"
     name = f"{repo.split('/')[-1]}:{branch} unattended"
-    cmd = ["claude", "--bg", "--model", model, "--name", name, brief(objective, hop, repo, branch)]
+    # Nobody is there to answer a prompt: deny the call and keep the turn going (2.1.319+) instead of sitting "blocked".
+    cmd = ["claude", "--bg", "--model", model, "--name", name, "--settings", UNATTENDED_SETTINGS,
+           brief(objective, hop, repo, branch)]
     if dry_run:
         print("DRY RUN: " + json.dumps(cmd))
         return 0

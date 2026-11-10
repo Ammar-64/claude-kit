@@ -41,7 +41,7 @@ def main():
                 script = Path(inp["scriptPath"]).read_text(errors="ignore")
             except OSError:
                 script = ""
-        if re.search(r"model\s*:\s*['\"]fable", script):
+        if re.search(r"model\s*:\s*['\"][^'\"]*(?:fable|mythos)", script, re.I):
             block("fable-subagent", "A workflow stage names model 'fable'. Workflow agents follow the subagent "
                   "rules: sonnet by default, haiku to locate, opus only for hard logic.")
         return
@@ -51,7 +51,7 @@ def main():
             block("fork-context", f"A fork copies this whole conversation (~{ctx // 1000}k tokens) onto the "
                   "main model. Brief a pinned agent (implementer/reviewer/Explore with a model) instead.")
         return
-    if model == "fable":
+    if "fable" in model or "mythos" in model:  # alias, `fable[1m]`, or a full id such as claude-fable-5-2
         block("fable-subagent", "Never run a subagent on fable. Use sonnet (default), haiku (locating), "
               "or opus (logic on money/data-integrity paths).")
     if not model and kind not in PINNED:
