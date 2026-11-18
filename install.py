@@ -62,7 +62,6 @@ HOOKS = {
     "Stop": [{"hooks": [hook("verify_gate.py")]}],
 }
 STATUSLINE = {"type": "command", "command": f"{PY} ~/.claude/kit/statusline.py", "padding": 0}
-SUBAGENT_STATUSLINE = {"type": "command", "command": f"{PY} ~/.claude/kit/subagent_statusline.py"}
 
 
 def is_kit_hook(entry):
@@ -78,8 +77,8 @@ def merged_settings(s, force_statusline):
         hooks[event] = [e for e in hooks.get(event, []) if not is_kit_hook(e)] + entries
     if force_statusline or "statusLine" not in s or MARK in s.get("statusLine", {}).get("command", ""):
         s["statusLine"] = STATUSLINE
-    if force_statusline or "subagentStatusLine" not in s or MARK in s.get("subagentStatusLine", {}).get("command", ""):
-        s["subagentStatusLine"] = SUBAGENT_STATUSLINE
+    if MARK in s.get("subagentStatusLine", {}).get("command", ""):
+        s.pop("subagentStatusLine")  # Claude Code 2.1.323 removed the setting; drop the entry older installs wrote
     s.setdefault("enabledPlugins", {})[PLAYWRIGHT_PLUGIN] = False  # the qa agent brings its own browser
     s["model"] = DEFAULT_MODEL
     return s
@@ -147,7 +146,7 @@ def install(apply, force_statusline, shell=False):
                     shutil.copy2(ZSHRC, BACKUPS / f"{backup.name}.zshrc")
                 ZSHRC.write_text(rc + ("\n" if rc and not rc.endswith("\n") else "") + SHELL_BLOCK)
     for p in list((KIT / "hooks").glob("*.py")) + list((KIT / "bin").glob("*.py")) + [
-            KIT / "statusline.py", KIT / "subagent_statusline.py", KIT / "skills/preflight/preflight.sh"]:
+            KIT / "statusline.py", KIT / "skills/preflight/preflight.sh"]:
         if apply:
             p.chmod(0o755)
 

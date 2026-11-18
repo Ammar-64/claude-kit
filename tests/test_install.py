@@ -74,7 +74,13 @@ checks.append((out in ("ARGS: --model fable[1m] fix the header", "ARGS: --model 
 checks.append((zsh("mcp list") == "ARGS: mcp list", "launcher leaves subcommands alone"))
 checks.append((zsh("--model sonnet -p hi") == "ARGS: --model sonnet -p hi", "launcher respects an explicit --model"))
 checks.append((s["attribution"] == {"commit": "", "pr": "", "sessionUrl": False}, "attribution hidden"))
-checks.append(("subagent_statusline.py" in s.get("subagentStatusLine", {}).get("command", ""), "subagent status line installed"))
+checks.append(("subagentStatusLine" not in s, "removed subagentStatusLine setting is not written"))
+sys.path.insert(0, str(KIT))
+import install  # noqa: E402  (constants and pure functions only; nothing runs on import)
+_old = install.merged_settings({"subagentStatusLine": {"type": "command", "command": "python3 ~/.claude/kit/subagent_statusline.py"}}, False)
+_own = install.merged_settings({"subagentStatusLine": {"type": "command", "command": "my-own-line"}}, False)
+checks.append(("subagentStatusLine" not in _old and _own["subagentStatusLine"]["command"] == "my-own-line",
+               "an older install's subagentStatusLine is dropped, someone else's is kept"))
 checks.append((s["env"].get("CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH") == "1", "spawn depth 1"))
 checks.append((s["env"].get("CLAUDE_CODE_SUBAGENT_EFFORT") == "medium", "unpinned subagent effort capped at medium"))
 _pre = [h for e in s["hooks"]["PreToolUse"] for h in e["hooks"] if "/.claude/kit/" in h.get("command", "")]

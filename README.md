@@ -126,8 +126,7 @@ open in that repo both tell you it exists.
 
 ## Requirements
 
-- Claude Code 2.1.286 or newer (the `verify` skill convention and `--bg` sessions; 2.1.293+
-  for the per-subagent status line).
+- Claude Code 2.1.286 or newer (the `verify` skill convention and `--bg` sessions).
 - Python 3.10+, git, and the GitHub CLI (`gh`, logged in).
 - macOS or Linux. The launcher is a zsh function; everything else is shell-agnostic.
 - `npx` for the `qa` agent's Playwright. Optional.
@@ -147,7 +146,7 @@ What `--apply` does to `~/.claude`:
 
 - Symlinks `CLAUDE.md`, `agents/*`, `skills/*` and `kit` into this checkout, so editing here is
   editing the live setup. Existing files are backed up first.
-- Merges `settings.json`: the hooks, `statusLine`, `subagentStatusLine`, `attribution` (all
+- Merges `settings.json`: the hooks, `statusLine`, `attribution` (all
   off), `model`, two `env` keys (subagent model `sonnet`, spawn depth `1`) and the Playwright
   plugin flag. Nothing else is touched; `tests/test_install.py` proves it on a sandbox copy.
 
@@ -208,8 +207,16 @@ python3 bin/pick_model.py --explain  # which model a new session would start on,
 
 ## Keeping up with Claude Code
 
-Checked against 2.1.322 (2026-11-10, the Fable 5.2 release); before that 2.1.316 (2026-11-02)
-and 2.1.295 (2026-10-08).
+Checked against 2.1.327 (2026-11-18); before that 2.1.322 (2026-11-10, the Fable 5.2 release),
+2.1.316 (2026-11-02) and 2.1.295 (2026-10-08).
+
+- 2.1.323 removed the `subagentStatusLine` setting, so the kit's per-subagent line was deleted and
+  the installer drops the entry an older install wrote.
+- Left alone in 2.1.323–2.1.327: worktree-isolated subagents are now refused git commands that
+  rewrite shared branches (overlaps the guard harmlessly); `"decision": "block"` holds in more
+  cases (no kit hook prints one); `CLAUDE_CODE_DISABLE_AGENT_PROGRESS_SUMMARIES` (not set, the
+  summaries show what a background agent is doing); `/goal` (useful by hand, `/leave` keeps its
+  own hop-limited brief).
 
 - Fable 5.2 (2.1.321): nothing to rename, the kit only uses aliases and `fable` now resolves to
   5.2. Its default effort is `medium`, and a top-level `effortLevel` no longer applies to it; the
@@ -241,7 +248,8 @@ and 2.1.295 (2026-10-08).
   `/handoff` then `/clear` stays cheaper; the SessionStart hook re-injects the handoff after a
   compaction too.
 - Monthly pass: the changelog since the version above, `/usage` (`f` applies its fixes),
-  `/doctor prompt-audit` and `/skill-doctor`, `python3 bin/usage_report.py`, and the DENY lines in
+  `/doctor prompt-audit` and `/skill-doctor`, `/status` (broken agent or skill files, hook matchers
+  that never match), `python3 bin/usage_report.py`, and the DENY lines in
   `~/.claude/kit-state/guard.log` for false positives.
 - `attribution.sessionUrl: false` (2.1.281): the older `{commit, pr}` form left the session link on.
 - A skill named `verify` (2.1.286) is run by Claude Code before every non-docs commit. The kit's
@@ -250,7 +258,6 @@ and 2.1.295 (2026-10-08).
 - `omitClaudeMd: true` (2.1.271) on the agents that only report back, to save the rules' tokens per spawn.
 - SessionStart `sessionTitle`: a session that starts or resumes on a handoff is named after it
   (ignored after `/clear`; a title you set yourself is kept).
-- `subagentStatusLine` (2.1.293 for `agentType`) for the per-subagent row.
 - `claude --bg`, `attach`, `logs`, `stop` are what `/leave` builds on.
 - Left alone: `fallbackModel` still never fires on rate limits; `PreModelSwitch` could enforce
   the tier but the tier is advice; `permissions.blockWritesOutsideWorkingDirectories` (2.1.314)
