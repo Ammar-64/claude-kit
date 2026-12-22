@@ -10,6 +10,18 @@ It is not a framework. There are no buckets, no six-section briefs, no reviewer 
 You talk to Claude the way you already do; the kit enforces the rules you keep having to repeat,
 keeps bulky output out of the expensive conversation, and ends sessions before they get costly.
 
+## Start here
+
+| You have | Do this |
+|---|---|
+| 5 minutes, nothing installed | `python3 demo/try_guards.py`: 16 commands an agent might run, and what the guard says to each. Needs Python and git only. |
+| 15 minutes | [The tour](docs/tour.md): seven files in reading order, one idea each. |
+| 30 minutes | [The sandbox](demo/README.md): install, run `demo/setup.sh`, and work in a small project with four mistakes waiting to happen. |
+| Your own setup to build | [Take one piece](#take-one-piece). The smallest is a [40-line hook](examples/first-hook/README.md). |
+
+Three questions are worth keeping in mind while you read. Which mistake made each rule? What
+was left out on purpose? Which one piece would you put in your own setup?
+
 ## What it changed for the author
 
 Measured over the 30 days before the install and the 24 days after (`bin/usage_report.py`):
@@ -49,7 +61,7 @@ author's sessions used to run for days. Same amount of work, half the tokens.
 
 | You type | What happens |
 |---|---|
-| "commit, push and pr" · `/ship` | gates with counts → deliberate staging → plain-English commit → review of non-trivial diffs → PR with deploy notes |
+| "commit, push and pr" · `/ship-pr` | gates with counts → deliberate staging → plain-English commit → review of non-trivial diffs → PR with deploy notes |
 | "check the review comments" · `/pr` | review threads and CI failures triaged in parallel → fixes → push → one table |
 | "are we good? safe to merge?" · `/preflight` | GO / NO-GO from scripted facts: CI for the exact SHA, migrations, env vars read in the diff |
 | "run the tests" · `/verify` | the repo's own gates for the packages that changed, with counts. Claude Code also runs it before every commit (2.1.286+) |
@@ -124,6 +136,55 @@ when usage is near the limit. Watch it with `claude logs <id>`, join it with
 `claude attach <id>`, stop it with `claude stop <id>`. The status line and the next session you
 open in that repo both tell you it exists.
 
+## Why each rule exists
+
+Nothing here was designed up front. Each piece was added after the thing in the right-hand
+column happened, and the code carries the same note next to the rule.
+
+| Piece | What happened first |
+|---|---|
+| No AI attribution in commits or PR text | It reached GitHub once. Removing it took a history rewrite and a force push. |
+| No push straight to `develop` or `main` | Work landed on shared branches without a PR. |
+| No plain `--force` | It can overwrite commits you have not fetched. One team repo forbids force pushes outright. |
+| No `checkout --`, `restore` or `reset --hard` over uncommitted work | A `git checkout --` wiped four finished fixes and reported success. |
+| No bare `git stash` or `stash pop` | The stash is shared by every worktree and every session, so a pop can take another session's entry. |
+| No secrets in a commit | Local `.env` files pointed at production, and production keys sat in working trees. A commit is the moment they would leave the machine. |
+| Production writes need `prod ok` | A local `.env` pointed at production, and a schema push dropped a constraint there. |
+| No `@copilot` in PR text | The mention starts the Copilot coding agent, which can push to the branch. |
+| Read-only agents cannot write | A reviewer started helpers that raced the main session's commits. |
+| Every subagent gets a chosen model | Agents with no model inherited the most expensive one. Most subagent tokens were spent there. |
+| Verify before stopping | "Are you confident nothing would break?" was asked about 200 times, and one repo's docs listed tests as passing that nothing had run. |
+| Browser checks run in their own agent | Screenshots and page dumps were the largest source of tool output in the main session. |
+| `/handoff`, then `/clear` | Sessions ran for days, and every message re-read all of it. |
+
+## Left out on purpose
+
+- **A sandbox.** The guard reads the commands the agent runs. It does not contain them. See
+  "Limits worth knowing".
+- **State files, index files and written briefs for every task.** That is paperwork for the
+  most expensive model to read on every message. Plan files exist only for multi-PR programs.
+- **A reviewer on every change.** The reviewer runs once per PR or stack, and again on money
+  and data paths through `/preflight`.
+- **A custom search agent.** The built-in Explore agent already skips the rules file, which
+  makes it cheaper. The guard only makes you give it a model.
+- **Memory on agents.** It would need write tools on agents that are read-only by design. They
+  read the project's memory index instead.
+- **Rules nobody broke.** A rule with no incident behind it is a guess, and every line of the
+  rules file is paid for on every message.
+
+## Take one piece
+
+You do not need the whole kit, and most of it is shaped by one person's work. These pieces
+stand on their own, smallest first.
+
+| Piece | Copy | What you get |
+|---|---|---|
+| The ⛔ habit | nothing | Mark the lines of your rules file that a hook also enforces. The agent then knows a block is deliberate and does not look for a way round it. |
+| Your first guard | [`examples/first-hook/`](examples/first-hook/README.md) | A 40-line hook with three rules and a test. Add a rule each time something goes wrong. |
+| Verify | `skills/verify/`, `bin/gates.py`, `hooks/secrets.py` | `/verify` finds the project's own test, lint and typecheck commands and reports real counts. Change the two `~/.claude/kit/` paths in the skill to where you put the scripts. |
+| Handoff | `skills/handoff/`, `hooks/session_start.py`, `hooks/handoff_path.py`, `hooks/lib.py` | End a session at a natural break and have the next one pick up where it stopped. |
+| A verdict agent | `agents/qa.md` or `agents/ci-doctor.md` | The pattern for keeping bulk out of the main conversation: a cheaper model reads everything and returns a short table. |
+
 ## Requirements
 
 - Claude Code 2.1.286 or newer (the `verify` skill convention and `--bg` sessions).
@@ -154,6 +215,9 @@ What `--apply` does to `~/.claude`:
 python3 install.py --uninstall      # removes the links and hooks, restores the backed-up files and prior settings values
 ```
 
+Updating an older copy: pull, then run `python3 install.py --apply` again. It links what is new
+and removes the link a renamed skill leaves behind (`/ship` became `/ship-pr`).
+
 ## Make it yours
 
 The kit ships with the author's habits in a few clearly marked places. Change them before
@@ -179,9 +243,10 @@ relying on it:
 ## Tests
 
 ```bash
-python3 tests/test_hooks.py        # 200 cases: everyday commands, incidents, tiers, nudge, verify gate, secrets, /leave
+python3 tests/test_hooks.py        # 222 cases: everyday commands, incidents, tiers, nudge, verify gate, secrets, /leave
 python3 tests/test_kit_files.py    # frontmatter against the documented fields, read-only enforcement, skill injections
 python3 tests/test_install.py      # install → reinstall → uninstall on a sandbox copy of ~/.claude
+python3 tests/test_demo.py         # the sandbox, every command in the walkthrough, and the starter hook
 python3 tests/replay_history.py    # your last sessions' commands through the guard
 python3 tests/replay_verify.py     # your past turns through the verify gate
 python3 bin/usage_report.py        # before/after a date: context per call, long-session share, agent models, denials
@@ -208,7 +273,12 @@ python3 bin/pick_model.py --explain  # which model a new session would start on,
 ## Keeping up with Claude Code
 
 Checked against 2.1.327 (2026-11-18); before that 2.1.322 (2026-11-10, the Fable 5.2 release),
-2.1.316 (2026-11-02) and 2.1.295 (2026-10-08).
+2.1.316 (2026-11-02) and 2.1.295 (2026-10-08). On 2026-12-22 the tests, the sandbox walkthrough
+and the starter hook were run on 2.1.355; the changelog between the two versions has not been
+worked through for this copy yet.
+
+- A built-in `/ship` arrived (2.1.328–2.1.332) and takes the name, so the kit's loop is now
+  `/ship-pr`. The installer removes the dead link the old name leaves in `~/.claude/skills`.
 
 - 2.1.323 removed the `subagentStatusLine` setting, so the kit's per-subagent line was deleted and
   the installer drops the entry an older install wrote.
