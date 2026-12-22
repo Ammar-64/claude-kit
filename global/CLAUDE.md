@@ -32,8 +32,8 @@ a kit hook; the command is blocked, so don't try variants.
 - Merge only when the operator says so in this session.
 - ⛔ No `@copilot` in PR text. Don't reply to or resolve PR threads unless asked; fix, then
   summarize to the operator.
-- Stacks: always `gh stack link --base <trunk> …` (details in /ship → stacks.md).
-- Routine loops: /ship (commit → review → PR), /pr (review comments + CI), /preflight (go/no-go),
+- Stacks: always `gh stack link --base <trunk> …` (details in /ship-pr → stacks.md).
+- Routine loops: /ship-pr, not the built-in /ship (commit → review → PR), /pr (review comments + CI), /preflight (go/no-go),
   /verify (the repo's gates with counts; runs before every commit), /leave (hand the work to an
   unattended background session when the operator has to go).
   /tutorial shows the kit manual and cheat sheet.

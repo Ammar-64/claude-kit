@@ -35,7 +35,7 @@ Objective: {objective}
 The handoff for this branch is already in your context (SessionStart hook). Work through its "Next" list in order, one step at a time.
 
 Rules for unattended work:
-- Stay on this branch. Run /verify before each commit; use /ship to commit, push and open or update the PR (no `stack` unless the handoff says so).
+- Stay on this branch. Run /verify before each commit; use /ship-pr to commit, push and open or update the PR (no `stack` unless the handoff says so).
 - Never merge, deploy, or write to prod or staging. The guard denies these; don't retry or look for another route. Record what's needed under "Needs the operator" in the handoff.
 - No force pushes, no history rewrites, no new dependencies unless the handoff lists them.
 - Stop rather than guess: when a step is ambiguous, a gate stays red after one fix attempt, or something outside the plan is needed.

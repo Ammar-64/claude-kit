@@ -55,6 +55,13 @@ run("--apply", "--shell")  # reinstall must not duplicate hooks or clobber the r
 s = settings()
 kit_hooks = sum(1 for ev in s["hooks"].values() for e in ev for h in e["hooks"] if "/.claude/kit/" in h["command"])
 checks.append((kit_hooks == 6, f"6 kit hooks after two installs (got {kit_hooks})"))
+# a renamed kit skill leaves a dead link; someone else's dead link is not ours to remove
+(home / ".claude/skills/ship").symlink_to(KIT / "skills" / "ship")
+(home / ".claude/skills/theirs").symlink_to(home / "nowhere")
+run("--apply", "--shell")
+checks.append((not (home / ".claude/skills/ship").is_symlink() and (home / ".claude/skills/theirs").is_symlink(),
+               "dead kit skill link pruned, foreign dead link kept"))
+(home / ".claude/skills/theirs").unlink()
 checks.append((s.get("model") == "fable[1m]", "default model fable[1m]"))
 checks.append(("Stop" in s["hooks"], "verify gate on Stop"))
 rc = (home / ".zshrc").read_text()

@@ -1,6 +1,6 @@
 ---
-name: ship
-description: Commit, review, push and open (or update) the PR for the current work, stack it when asked, and report CI. Use for "commit, push and pr", "open a pr", "ship it", "push if all is good", "stack this as well".
+name: ship-pr
+description: The kit's ship loop (not the built-in /ship). Commit, review, push and open (or update) the PR for the current work, stack it when asked, and report CI. Use for "commit, push and pr", "open a pr", "ship it", "push if all is good", "stack this as well".
 argument-hint: "[stack] [draft] [notes for the PR body]"
 ---
 
