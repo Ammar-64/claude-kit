@@ -94,7 +94,7 @@ def unverified_edits(entries):
                 for path in [p for p in pending if exercised(p, cmd)]:
                     del pending[path]
         elif (name in ("Agent", "Task") and inp.get("subagent_type") in ("qa", "reviewer", "implementer")) \
-                or (name == "Skill" and str(inp.get("skill", "")).split(":")[-1] in ("qa", "preflight", "ship", "pr")) \
+                or (name == "Skill" and str(inp.get("skill", "")).split(":")[-1] in ("qa", "preflight", "ship", "ship-pr", "pr")) \
                 or QA_TOOLS.match(name):
             pending.clear()
     return sorted(pending)

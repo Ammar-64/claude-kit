@@ -8,6 +8,7 @@ argument-hint: "[optional question, e.g. how does prod ok work]"
 
 - Offline copy: `~/.claude/kit/docs/manual.html`. To open it in the browser: `! open ~/.claude/kit/docs/manual.html`
 - The reasons behind every rule: `~/.claude/kit/README.md`
+- A 15-minute reading tour, seven files in order: `~/.claude/kit/docs/tour.md`
 
 ## Right now
 
@@ -18,7 +19,7 @@ argument-hint: "[optional question, e.g. how does prod ok work]"
 
 | Say or type | What happens |
 |---|---|
-| "commit, push and pr" · `/ship` | gates → commit → review of non-trivial changes → PR with deploy notes |
+| "commit, push and pr" · `/ship-pr` | gates → commit → review of non-trivial changes → PR with deploy notes |
 | "check the review comments on the pr" · `/pr` | comments and CI triaged, fixes pushed, table back |
 | "are we good?" · `/preflight` | GO / NO-GO on the exact commit |
 | "run the tests" · `/verify` | the repo's gates for what changed, with counts (also runs before every commit) |

@@ -117,6 +117,12 @@ def install(apply, force_statusline, shell=False):
         link(KIT / "agents" / f"{a}.md", HOME / "agents" / f"{a}.md", actions, apply)
     for s in SKILLS:
         link(KIT / "skills" / s, HOME / "skills" / s, actions, apply)
+    for d in (HOME / "skills", HOME / "agents"):  # a renamed or removed kit skill/agent leaves a dead link
+        for p in sorted(d.iterdir()) if d.is_dir() else []:
+            if p.is_symlink() and not p.exists() and str(Path(p.readlink())).startswith(str(KIT)):
+                actions.append(f"remove stale link {p}")
+                if apply:
+                    p.unlink()
 
     settings_path = HOME / "settings.json"
     current = json.loads(settings_path.read_text()) if settings_path.exists() else {}

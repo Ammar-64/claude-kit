@@ -393,8 +393,8 @@ td .skill { font-family: var(--mono); font-size: 0.84rem; color: var(--accent); 
         <table>
           <thead><tr><th>You say</th><th>What runs</th><th>What you get back</th></tr></thead>
           <tbody>
-            <tr><td class="say">commit, push and pr</td><td><span class="skill">/ship</span></td><td>PR link, gates with real counts, the review verdict, deploy notes. Non-trivial changes are reviewed before the push.</td></tr>
-            <tr><td class="say">stack this as well</td><td><span class="skill">/ship stack</span></td><td>The PR linked into the stack with <code>--base</code> set</td></tr>
+            <tr><td class="say">commit, push and pr</td><td><span class="skill">/ship-pr</span></td><td>PR link, gates with real counts, the review verdict, deploy notes. Non-trivial changes are reviewed before the push.</td></tr>
+            <tr><td class="say">stack this as well</td><td><span class="skill">/ship-pr stack</span></td><td>The PR linked into the stack with <code>--base</code> set</td></tr>
             <tr><td class="say">check the review comments on the pr</td><td><span class="skill">/pr</span></td><td>Each comment: fixed in a commit, disagreed with (and why), or needs you</td></tr>
             <tr><td class="say">ci failed</td><td><span class="skill">/pr</span> → ci-doctor</td><td>The failing check, its log lines verbatim, <code>file:line</code>, the fix</td></tr>
             <tr><td class="say">run the tests / is it green?</td><td><span class="skill">/verify</span></td><td>The repo's gates (typecheck, lint, test) for the packages that changed, with real counts. Claude Code also runs it on its own before every commit.</td></tr>

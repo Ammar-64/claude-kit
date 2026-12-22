@@ -35,7 +35,7 @@ This codifies what worked in earlier multi-PR programs, and removes what made th
   - Never more than 4 concurrent writers. On one shared worktree, about 30 agents thrashed
     the tree and hit rate limits.
 - Verify each WP yourself: read the diff, rerun its gates. An implementer's "done" is a claim.
-- Open the wave's PRs as one stack (`/ship` → stacks.md). Then **one** `reviewer` for the
+- Open the wave's PRs as one stack (`/ship-pr` → stacks.md). Then **one** `reviewer` for the
   whole stack, with a checklist brief: 3–6 named probes, mutations only on new clauses,
   "one report, no forks". Fold the MUST-FIXes in, then re-review only what changed.
 - Update the plan file: WP status, PR numbers, merged SHAs, measured eval results (report

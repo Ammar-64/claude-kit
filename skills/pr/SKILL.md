@@ -11,7 +11,7 @@ argument-hint: "[PR numbers — defaults to this branch's PR]"
 
 ## Loop
 
-1. **Merged already?** Then say so. Fixes go on a new branch and a new PR (`/ship`). Stop
+1. **Merged already?** Then say so. Fixes go on a new branch and a new PR (`/ship-pr`). Stop
    unless the operator asks for that.
 2. **Collect in parallel** (one message, both agents):
    - `pr-feedback`: repo, PR number(s), "classify every unresolved thread and comment against HEAD".
