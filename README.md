@@ -14,9 +14,8 @@ keeps bulky output out of the expensive conversation, and ends sessions before t
 
 | You have | Do this |
 |---|---|
-| 5 minutes, nothing installed | `python3 demo/try_guards.py`: 16 commands an agent might run, and what the guard says to each. Needs Python and git only. |
+| 1 minute, nothing installed | Ask the guard a question by hand: `echo '{"tool_name":"Bash","tool_input":{"command":"git push --force origin feat/x"}}' \| python3 hooks/guard.py`. A hook is a program: the command goes in as JSON, a decision comes out. |
 | 15 minutes | [The tour](docs/tour.md): seven files in reading order, one idea each. |
-| 30 minutes | [The sandbox](demo/README.md): install, run `demo/setup.sh`, and work in a small project with four mistakes waiting to happen. |
 | Your own setup to build | [Take one piece](#take-one-piece). The smallest is a [40-line hook](examples/first-hook/README.md). |
 
 Three questions are worth keeping in mind while you read. Which mistake made each rule? What
@@ -246,7 +245,7 @@ relying on it:
 python3 tests/test_hooks.py        # 222 cases: everyday commands, incidents, tiers, nudge, verify gate, secrets, /leave
 python3 tests/test_kit_files.py    # frontmatter against the documented fields, read-only enforcement, skill injections
 python3 tests/test_install.py      # install → reinstall → uninstall on a sandbox copy of ~/.claude
-python3 tests/test_demo.py         # the sandbox, every command in the walkthrough, and the starter hook
+python3 examples/first-hook/test_guard.py   # the starter hook's own cases
 python3 tests/replay_history.py    # your last sessions' commands through the guard
 python3 tests/replay_verify.py     # your past turns through the verify gate
 python3 bin/usage_report.py        # before/after a date: context per call, long-session share, agent models, denials
@@ -273,7 +272,7 @@ python3 bin/pick_model.py --explain  # which model a new session would start on,
 ## Keeping up with Claude Code
 
 Checked against 2.1.327 (2026-11-18); before that 2.1.322 (2026-11-10, the Fable 5.2 release),
-2.1.316 (2026-11-02) and 2.1.295 (2026-10-08). On 2026-12-22 the tests, the sandbox walkthrough
+2.1.316 (2026-11-02) and 2.1.295 (2026-10-08). On 2026-12-22 the tests
 and the starter hook were run on 2.1.355; the changelog between the two versions has not been
 worked through for this copy yet.
 

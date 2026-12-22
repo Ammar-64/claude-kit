@@ -48,8 +48,12 @@ This is the kit's answer to "when do I step in?": by what the change touches, no
 
 At the bottom, `RULES` lists every rule in order. That list is the whole guard.
 
-Try: `python3 demo/try_guards.py` runs 16 commands through this file and prints each decision.
-Add `-v` to see the JSON that goes in and comes out.
+Try: ask the guard yourself. Claude Code writes the tool call to the hook's stdin as JSON and
+reads the decision from its stdout, so you can do the same by hand:
+
+```bash
+echo '{"tool_name":"Bash","tool_input":{"command":"git push --force origin feat/x"}}' | python3 hooks/guard.py
+```
 
 ## 3. The test that keeps the rule honest: `tests/test_hooks.py`
 
@@ -88,7 +92,7 @@ The partner of this skill is `hooks/verify_gate.py`. If the agent edits code and
 without running anything, the hook sends it back once: verify, or say plainly that the change
 is unverified.
 
-Try: in the sandbox (`demo/setup.sh`), type `/verify`.
+Try: after installing, type `/verify` in a project of yours.
 
 ## 6. An agent that returns a verdict: `agents/reviewer.md`
 
@@ -123,6 +127,5 @@ Try: after any real piece of work, run `/handoff`, then `/clear`, and read what 
 
 ## Where to go next
 
-- See it run: [`demo/README.md`](../demo/README.md).
 - Take one piece: [`examples/first-hook`](../examples/first-hook/README.md).
 - Everything else, including what was left out and why: the [README](../README.md).

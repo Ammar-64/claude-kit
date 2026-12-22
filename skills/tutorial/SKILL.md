@@ -9,7 +9,6 @@ argument-hint: "[optional question, e.g. how does prod ok work]"
 - Offline copy: `~/.claude/kit/docs/manual.html`. To open it in the browser: `! open ~/.claude/kit/docs/manual.html`
 - The reasons behind every rule: `~/.claude/kit/README.md`
 - A 15-minute reading tour, seven files in order: `~/.claude/kit/docs/tour.md`
-- A sandbox to practise in: `~/.claude/kit/demo/setup.sh` builds it, `~/.claude/kit/demo/README.md` is the walkthrough
 
 ## Right now
 
